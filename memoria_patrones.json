@@ -505,7 +505,8 @@
       "No inferir marca desde el nombre del producto; extraer únicamente de metadatos estructurados (JSON-LD/meta) y filtrar categorías basura mediante lista negra estricta.",
       "No inferir marca desde el nombre del producto; extraer solo de metadatos estructurados (JSON-LD) o atributos explícitos, devolviendo None si no existe.",
       "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/atributos) o retornar None.",
-      "No inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos."
+      "No inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
+      "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados o atributos explícitos."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -574,9 +575,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-14T05:32:57.007774+00:00",
+  "ultima_auditoria_cloud": "2026-12-14T05:37:57.891549+00:00",
   "reglas_evolutivas_globales": [
-    "Se perfeccionó el generador de código de WooCommerce para asegurar que las estructuras de control del bucle principal y la recursividad de sitemaps se escriban de forma íntegra y sin cortes de sintaxis.",
     "Se optimizó el generador para asegurar la correcta serialización y completitud de los scripts generados en el directorio de scrapers, evitando truncamientos en las peticiones de red o bloques de control.",
     "Se optimizó la integración de WooCommerce para asegurar que las URLs de producto y paginación se enruten correctamente manteniendo la consistencia del framework de scraping.",
     "Los adaptadores para WooCommerce deben ser más robustos combinando análisis de texto en el título h1 y migas de pan cuando el JSON-LD esté incompleto.",
