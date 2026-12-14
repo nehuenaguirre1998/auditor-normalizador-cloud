@@ -1,0 +1,73 @@
+{
+  "version": 2,
+  "keywords_meta": {
+    "ean": 10,
+    "og:": 7,
+    "sku": 7,
+    "gtin": 10,
+    "brand": 10,
+    "price": 7,
+    "title": 8,
+    "product": 8,
+    "category": 8
+  },
+  "keywords_nodos": {
+    "ean": 10,
+    "sku": 7,
+    "gtin": 10,
+    "spec": 6,
+    "brand": 10,
+    "ficha": 6,
+    "marca": 10,
+    "codigo": 8,
+    "barcode": 9,
+    "atributo": 6,
+    "fabricante": 8,
+    "manufacturer": 8
+  },
+  "corridas_analizadas": 31,
+  "keywords_breadcrumbs": {
+    "path": 7,
+    "ruta": 8,
+    "migas": 9,
+    "category": 7,
+    "categoria": 7,
+    "breadcrumb": 10
+  },
+  "params_basura_globales": [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "fbclid",
+    "gclid",
+    "orderby",
+    "order",
+    "dir",
+    "sort",
+    "limit",
+    "view",
+    "mode",
+    "filter",
+    "filtro",
+    "color",
+    "talle",
+    "size",
+    "min_price",
+    "max_price",
+    "precio_min",
+    "precio_max",
+    "v",
+    "query",
+    "search",
+    "cod",
+    "producto"
+  ],
+  "presupuesto_caracteres": {
+    "json_ld_max": 1400,
+    "max_nodos_clave": 6,
+    "ventana_ean_radio": 320,
+    "max_links_internos": 20
+  }
+}
