@@ -1,4 +1,3 @@
-
 import html
 import json
 import urllib.request
@@ -195,7 +194,7 @@ def guardar_reglas_marcas_maestro(reglas: List[Dict[str, str]]) -> int:
 
 
 # ==============================================================================
-# LECTURA / ESCRITURA EN SUPABASE SCRAPERS (CRUDOS + ESTADO SISTEMA)
+# LECTURA / ESCRITURA EN SUPABASE SCRAPERS (CRUDOS + PIPELINE_ESTADO)
 # ==============================================================================
 def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, Any]]:
     sb = sb_scrapers()
@@ -232,7 +231,7 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
 
 def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     try:
-        resp = sb_scrapers().table("estado_sistema").select("payload").eq("clave", clave).limit(1).execute()
+        resp = sb_scrapers().table("pipeline_estado").select("payload").eq("clave", clave).limit(1).execute()
         if resp.data and isinstance(resp.data[0].get("payload"), dict):
             return resp.data[0]["payload"]
     except Exception as e:
@@ -242,7 +241,7 @@ def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
 
 def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
     try:
-        sb_scrapers().table("estado_sistema").upsert(
+        sb_scrapers().table("pipeline_estado").upsert(
             {
                 "clave": clave,
                 "payload": payload,
