@@ -69,7 +69,7 @@ def esc_html(txt: Any) -> str:
 
 
 # ==============================================================================
-# LECTURA / ESCRITURA EN SUPABASE MAESTRO (PLANTILLAS LIMPIAS)
+# SUPABASE MAESTRO (PLANTILLAS LIMPIAS)
 # ==============================================================================
 def cargar_plantillas_categorias_maestro() -> List[Dict[str, Any]]:
     sb = sb_maestro()
@@ -194,7 +194,7 @@ def guardar_reglas_marcas_maestro(reglas: List[Dict[str, str]]) -> int:
 
 
 # ==============================================================================
-# LECTURA / ESCRITURA EN SUPABASE SCRAPERS (CRUDOS + PIPELINE_ESTADO)
+# SUPABASE SCRAPERS (LECTURA CRUDOS + RPC ATÓMICO + PIPELINE_ESTADO)
 # ==============================================================================
 def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, Any]]:
     sb = sb_scrapers()
@@ -204,7 +204,7 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
         pedir = min(1000, limite - len(filas))
         resp = (
             sb.table("productos")
-            .select("ean,nombre,marca,cat1,cat2,precio,url,tienda,scraped_at")
+            .select("ean,nombre,marca,cat1,cat2,url,tienda")
             .eq("auditado", False)
             .range(offset, offset + pedir - 1)
             .execute()
@@ -222,10 +222,13 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
         return 0
     sb = sb_scrapers()
     total = 0
-    for i in range(0, len(filas_actualizadas), 250):
-        chunk = filas_actualizadas[i : i + 250]
-        sb.table("productos").upsert(chunk, on_conflict="ean", returning="minimal").execute()
-        total += len(chunk)
+    for i in range(0, len(filas_actualizadas), 300):
+        chunk = filas_actualizadas[i : i + 300]
+        resp = sb.rpc("aplicar_auditoria_lote", {"p_items": chunk}).execute()
+        if isinstance(resp.data, int):
+            total += resp.data
+        else:
+            total += len(chunk)
     return total
 
 

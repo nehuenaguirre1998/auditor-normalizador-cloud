@@ -1,5 +1,4 @@
 import time
-from datetime import datetime, timezone
 from typing import Any, Dict, List
 
 from auditor.evolucion_memoria import registrar_aprendizaje_y_parchear_scrapers
@@ -45,16 +44,21 @@ def ejecutar_auditoria_cloud() -> None:
     scrapers_parcheados: List[str] = []
     ronda = 0
 
-    while (time.monotonic() - inicio) < (limite_seg - 60):
-        ronda += 1
+    while (time.monotonic() - inicio) < (limite_seg - 65):
         pendientes = leer_productos_pendientes_auditoria(limite=FILAS_POR_RONDA)
-        if not pendientes:
-            print("[OK] No quedan productos pendientes de auditoría en Supabase Scrapers.", flush=True)
-            break
 
+        if not pendientes:
+            restante = int((limite_seg - 65) - (time.monotonic() - inicio))
+            if restante <= 50:
+                print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
+                break
+            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
+            time.sleep(45)
+            continue
+
+        ronda += 1
         print(f"\n[RONDA #{ronda}] Procesando {len(pendientes)} productos sin auditar...", flush=True)
 
-        # 1) Auditar y sanear marcas
         mapa_marcas, stats_m_tienda, res_m = auditar_y_normalizar_marcas(
             pendientes, dicc_marcas, marcas_canonicas
         )
@@ -62,7 +66,6 @@ def ejecutar_auditoria_cloud() -> None:
         total_marcas_rescatadas += res_m["rescatadas_nombre"]
         nuevas_reglas_marca += res_m["reglas_nuevas"]
 
-        # 2) Normalizar cat1 y cat2 usando plantillas de Supabase Maestro + Gemini + URL
         mapa_cats, stats_c_tienda, res_c = normalizar_categorias_lote(
             pendientes, mapa_marcas, reglas_cat_maestro
         )
@@ -70,8 +73,6 @@ def ejecutar_auditoria_cloud() -> None:
         total_cats_gemini += res_c["gemini_bloques"] + res_c["gemini_url_fila"]
         nuevas_reglas_cat += res_c["reglas_guardadas"]
 
-        # 3) Armar lote limpio con presentación/unidad y guardar en Supabase Scrapers
-        ahora_iso = datetime.now(timezone.utc).isoformat()
         payload_update: List[Dict[str, Any]] = []
         for it in pendientes:
             ean = it["ean"]
@@ -83,32 +84,20 @@ def ejecutar_auditoria_cloud() -> None:
             payload_update.append(
                 {
                     "ean": ean,
-                    "nombre": nombre,
-                    "marca": it.get("marca"),
                     "marca_norm": m_norm,
-                    "cat1": it.get("cat1"),
-                    "cat2": it.get("cat2"),
                     "norm_cat1": nc1,
                     "norm_cat2": nc2,
                     "presentacion": pres,
                     "unidad": unid,
-                    "precio": it.get("precio"),
-                    "url": it.get("url"),
-                    "tienda": it.get("tienda"),
-                    "scraped_at": it.get("scraped_at"),
-                    "auditado": True,
-                    "auditado_at": ahora_iso,
                 }
             )
 
         guardados = actualizar_productos_auditados(payload_update)
         total_auditadas += guardados
 
-        # 4) Evolucionar memoria_patrones y parchear scrapers con alta tasa de error
         parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
         scrapers_parcheados.extend(parches)
 
-        # Recargar plantillas recién aprendidas para la siguiente ronda
         if res_c["reglas_guardadas"] > 0:
             reglas_cat_maestro = cargar_plantillas_categorias_maestro()
 

@@ -41,8 +41,6 @@ def _slug_dominio(dominio: str) -> str:
 def _cargar_json_o_cloud(ruta_local: str, clave_cloud: str, default_val: Dict[str, Any]) -> Dict[str, Any]:
     cloud_data = cargar_estado_scrapers(clave_cloud)
     if isinstance(cloud_data, dict):
-        with open(ruta_local, "w", encoding="utf-8") as f:
-            json.dump(cloud_data, f, ensure_ascii=False, indent=2)
         return cloud_data
     if os.path.exists(ruta_local):
         try:
@@ -57,23 +55,14 @@ def registrar_aprendizaje_y_parchear_scrapers(
     stats_marcas_tienda: Dict[str, Dict[str, int]],
     stats_cats_tienda: Dict[str, Dict[str, int]],
 ) -> List[str]:
-    """
-    1) Actualiza memoria_patrones.json y sensores_radiografia.json tanto en disco como en Supabase Scrapers.
-    2) Si alguna tienda tuvo >30% de marcas sucias o categorías basura, parchea su scraper en scrapers_codigo.
-    """
     memoria = _cargar_json_o_cloud(MEMORIA_PATRONES_FILE, "memoria_patrones", DEFAULT_MEMORIA)
     sensores = _cargar_json_o_cloud(SENSORES_RADIOGRAFIA_FILE, "sensores_radiografia", {})
 
-    reglas_glob = memoria.setdefault("reglas_evolutivas_globales", [])
-    reglas_base = [
+    reglas_nuevas = [
         "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
         "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     ]
-    hubo_cambio_mem = False
-    for rb in reglas_base:
-        if rb not in reglas_glob:
-            reglas_glob.append(rb)
-            hubo_cambio_mem = True
+    anti_nuevos: List[str] = []
 
     tiendas_problematicas: List[Dict[str, Any]] = []
     todas_tiendas = set(stats_marcas_tienda.keys()) | set(stats_cats_tienda.keys())
@@ -99,7 +88,6 @@ def registrar_aprendizaje_y_parchear_scrapers(
             )
 
     acciones_realizadas: List[str] = []
-    anti_gen = memoria.setdefault("anti_patrones", {}).setdefault("GENERAL", [])
 
     for info in tiendas_problematicas[:4]:
         tienda = info["tienda"]
@@ -125,10 +113,8 @@ def registrar_aprendizaje_y_parchear_scrapers(
         try:
             raw_j, _ = consultar_gemini(prompt, schema_cls=ParcheScraperPreventivo)
             parche = ParcheScraperPreventivo.model_validate_json(raw_j)
-            if parche.regla_anti_patron.strip() and parche.regla_anti_patron not in anti_gen:
-                anti_gen.append(parche.regla_anti_patron.strip()[:260])
-                memoria["anti_patrones"]["GENERAL"] = anti_gen[-15:]
-                hubo_cambio_mem = True
+            if parche.regla_anti_patron.strip():
+                anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
 
             if parche.requiere_parche and parche.codigo_completo_corregido.strip():
                 nuevo_cod = parche.codigo_completo_corregido.strip() + "\n"
@@ -139,14 +125,30 @@ def registrar_aprendizaje_y_parchear_scrapers(
         except Exception as e:
             print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
 
-    if hubo_cambio_mem or acciones_realizadas:
-        memoria["ultima_auditoria_cloud"] = datetime.now(timezone.utc).isoformat()
+    # Re-leer justo antes de guardar para fusionar sin pisar cambios concurrentes del Supervisor
+    mem_fresca = _cargar_json_o_cloud(MEMORIA_PATRONES_FILE, "memoria_patrones", memoria)
+    glob_list = mem_fresca.setdefault("reglas_evolutivas_globales", [])
+    cambio = False
+    for rb in reglas_nuevas:
+        if rb not in glob_list:
+            glob_list.append(rb)
+            cambio = True
+
+    anti_gen = mem_fresca.setdefault("anti_patrones", {}).setdefault("GENERAL", [])
+    for ap in anti_nuevos:
+        if ap not in anti_gen:
+            anti_gen.append(ap)
+            mem_fresca["anti_patrones"]["GENERAL"] = anti_gen[-15:]
+            cambio = True
+
+    if cambio or acciones_realizadas:
+        mem_fresca["ultima_auditoria_cloud"] = datetime.now(timezone.utc).isoformat()
         with open(MEMORIA_PATRONES_FILE, "w", encoding="utf-8") as f:
-            json.dump(memoria, f, ensure_ascii=False, indent=2)
+            json.dump(mem_fresca, f, ensure_ascii=False, indent=2)
         with open(SENSORES_RADIOGRAFIA_FILE, "w", encoding="utf-8") as f:
             json.dump(sensores, f, ensure_ascii=False, indent=2)
 
-        guardar_estado_scrapers("memoria_patrones", memoria)
+        guardar_estado_scrapers("memoria_patrones", mem_fresca)
         guardar_estado_scrapers("sensores_radiografia", sensores)
 
     return acciones_realizadas
