@@ -25,7 +25,7 @@
     "fabricante": 8,
     "manufacturer": 8
   },
-  "corridas_analizadas": 63,
+  "corridas_analizadas": 89,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 8,
@@ -63,7 +63,8 @@
     "search",
     "cod",
     "producto",
-    "entry_path"
+    "entry_path",
+    "route"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
