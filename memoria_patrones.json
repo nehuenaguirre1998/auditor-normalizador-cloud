@@ -492,7 +492,6 @@
   "total_exitos": 95,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido inferir marca desde el nombre; extraer exclusivamente de metadatos estructurados o atributos específicos, devolviendo None si no existen.",
       "Prohibido inferir marca desde el primer token del nombre; extraer solo de metadatos estructurados (JSON-LD o itemprop) o retornar None.",
       "Prohibido inferir marca desde el primer token del nombre; la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o retornar None.",
       "Nunca permitir valores vacíos ni marcas/categorías genéricas; si la extracción falla en los selectores principales de marca o categoría, el generador debe priorizar JSON-LD o metadatos og:brand y breadcrumbs estructurados antes de devolver None.",
@@ -506,7 +505,8 @@
       "No inferir marca desde el nombre del producto; extraer solo de metadatos estructurados (JSON-LD) o atributos explícitos, devolviendo None si no existe.",
       "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/atributos) o retornar None.",
       "No inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
-      "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados o atributos explícitos."
+      "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados o atributos explícitos.",
+      "Prohibido inferir marca desde el primer token del nombre; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD/atributos) o ser None."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -575,8 +575,20 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-14T05:37:57.891549+00:00",
+  "ultima_auditoria_cloud": "2026-12-14T05:52:57.387129+00:00",
   "reglas_evolutivas_globales": [
+    "La adaptación a plataformas a medida tipo OpenCart requiere revisar tanto el árbol de categorías por breadcrumbs como la identificación de marcas en elementos HTML secundarios cuando el JSON-LD esté incompleto.",
+    "Mejorar la extracción de categorías ignorando términos genéricos y buscando en metadatos OpenGraph, estructura OpenCart o URLs amigables si el breadcrumb no aporta valor.",
+    "Los scrapers de WooCommerce requieren respaldo robusto en la extracción de metadatos del producto cuando el JSON-LD está incompleto.",
+    "Se ajusta la plantilla para asegurar que los módulos de base de datos estén siempre bien importados.",
+    "Se ha reemplazado el script completo con la sintaxis correcta y validada en BeautifulSoup, asegurando la robustez en la extracción.",
+    "Mejora continua en scrapers personalizados para robustecer la extracción de marcas y atributos clave cuando la estructura HTML no sigue esquemas estándar de e-commerce.",
+    "Se ha fortalecido el scraper incorporando lógica de respaldo para la marca extrayéndola del título, de las etiquetas de la página o de los bloques de texto específicos de la tienda.",
+    "Se optimizó la lógica de extracción de marca y categorías para asegurar que el diccionario devuelto por extraer_producto cumpla con todas las restricciones arquitectónicas vigentes.",
+    "El sistema es resiliente y detecta correctamente las anomalias mediante el guardian, pero requiere asegurar que la sintaxis generada por Gemini no dependa exclusivamente de un unico selector CSS fragil en tiendas personalizadas (A medida / Otro).",
+    "La robustez ante fallos de paginación en sitios agregadores se soluciona asegurando que cualquier sitemap secundario o índice devuelto sea indexado recursivamente en la cola con append.",
+    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
+    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     "Se optimizó el generador para asegurar la correcta serialización y completitud de los scripts generados en el directorio de scrapers, evitando truncamientos en las peticiones de red o bloques de control.",
     "Se optimizó la integración de WooCommerce para asegurar que las URLs de producto y paginación se enruten correctamente manteniendo la consistencia del framework de scraping.",
     "Los adaptadores para WooCommerce deben ser más robustos combinando análisis de texto en el título h1 y migas de pan cuando el JSON-LD esté incompleto.",
@@ -589,19 +601,6 @@
     "Se ha refinado la lógica de filtrado de marcas y la extracción de breadcrumbs para evitar falsos positivos con el nombre del comercio.",
     "La robustez ante variaciones estructurales en WooCommerce requiere buscar los metadatos estructurados antes de depender de selectores HTML específicos de clases CSS.",
     "Se optimizó el parser para que detecte correctamente marcas corporativas y de bodegas mapeadas en los metadatos estructurados.",
-    "La robustez ante la ausencia de breadcrumbs visuales mejora significativamente al mapear los metadatos estructurados del producto en formato Schema.org.",
-    "La arquitectura modular permite corregir y parchar de manera determinista cada crawler manteniendo la integridad de la base de datos y la concurrencia controlada.",
-    "La adaptación a plataformas a medida tipo OpenCart requiere revisar tanto el árbol de categorías por breadcrumbs como la identificación de marcas en elementos HTML secundarios cuando el JSON-LD esté incompleto.",
-    "Mejorar la extracción de categorías ignorando términos genéricos y buscando en metadatos OpenGraph, estructura OpenCart o URLs amigables si el breadcrumb no aporta valor.",
-    "Los scrapers de WooCommerce requieren respaldo robusto en la extracción de metadatos del producto cuando el JSON-LD está incompleto.",
-    "Se ajusta la plantilla para asegurar que los módulos de base de datos estén siempre bien importados.",
-    "Se ha reemplazado el script completo con la sintaxis correcta y validada en BeautifulSoup, asegurando la robustez en la extracción.",
-    "Mejora continua en scrapers personalizados para robustecer la extracción de marcas y atributos clave cuando la estructura HTML no sigue esquemas estándar de e-commerce.",
-    "Se ha fortalecido el scraper incorporando lógica de respaldo para la marca extrayéndola del título, de las etiquetas de la página o de los bloques de texto específicos de la tienda.",
-    "Se optimizó la lógica de extracción de marca y categorías para asegurar que el diccionario devuelto por extraer_producto cumpla con todas las restricciones arquitectónicas vigentes.",
-    "El sistema es resiliente y detecta correctamente las anomalias mediante el guardian, pero requiere asegurar que la sintaxis generada por Gemini no dependa exclusivamente de un unico selector CSS fragil en tiendas personalizadas (A medida / Otro).",
-    "La robustez ante fallos de paginación en sitios agregadores se soluciona asegurando que cualquier sitemap secundario o índice devuelto sea indexado recursivamente en la cola con append.",
-    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
-    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2."
+    "La robustez ante la ausencia de breadcrumbs visuales mejora significativamente al mapear los metadatos estructurados del producto en formato Schema.org."
   ]
 }
