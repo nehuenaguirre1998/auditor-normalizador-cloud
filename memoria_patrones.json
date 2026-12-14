@@ -492,7 +492,6 @@
   "total_exitos": 95,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido inferir marca desde el primer token del nombre; extraer solo de metadatos estructurados (JSON-LD o itemprop) o retornar None.",
       "Prohibido inferir marca desde el primer token del nombre; la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o retornar None.",
       "Nunca permitir valores vacíos ni marcas/categorías genéricas; si la extracción falla en los selectores principales de marca o categoría, el generador debe priorizar JSON-LD o metadatos og:brand y breadcrumbs estructurados antes de devolver None.",
       "La marca no debe inferirse del primer token del nombre ni de palabras genéricas; si no está explícita en JSON-LD o metadatos, debe ser None.",
@@ -506,7 +505,8 @@
       "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/atributos) o retornar None.",
       "No inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
       "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados o atributos explícitos.",
-      "Prohibido inferir marca desde el primer token del nombre; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD/atributos) o ser None."
+      "Prohibido inferir marca desde el primer token del nombre; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD/atributos) o ser None.",
+      "No extraer marcas heurísticamente de las primeras palabras del nombre ni de stopwords genéricas como Gaseosa o Pack; si no existe marca explícita en metadatos o atributos, retornar None."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -575,7 +575,7 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-14T05:52:57.387129+00:00",
+  "ultima_auditoria_cloud": "2026-12-14T08:12:29.391995+00:00",
   "reglas_evolutivas_globales": [
     "La adaptación a plataformas a medida tipo OpenCart requiere revisar tanto el árbol de categorías por breadcrumbs como la identificación de marcas en elementos HTML secundarios cuando el JSON-LD esté incompleto.",
     "Mejorar la extracción de categorías ignorando términos genéricos y buscando en metadatos OpenGraph, estructura OpenCart o URLs amigables si el breadcrumb no aporta valor.",
