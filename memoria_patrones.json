@@ -197,7 +197,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 14,
+      "exitos": 20,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -229,6 +229,36 @@
         },
         {
           "fecha": "2026-12-14",
+          "score": 130.0,
+          "estrategia": "Extracción robusta mediante sitemap XML, parseo de JSON-LD y metadatos estructurados con validación GS1 Módulo 10 y limitación de velocidad AIMD adaptativa. [ge",
+          "fuentes_datos": [
+            "JSON-LD",
+            "META_TAGS",
+            "BREADCRUMBS"
+          ],
+          "dominio_origen": "delimart.com.ar",
+          "selectores_css": [
+            ".breadcrumb li, ol.breadcrumb li, .breadcrumbs a, .breadcrumb a"
+          ],
+          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    if not html:\n        return None\n\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    nombre = None\n    marca = None\n    cat1, cat2 = None, None\n    precio = None\n\n    # 1. JSON-LD Extraction\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        txt = script.string or script.text\n        if not txt:\n            continue\n        try:\n            data = json.loads(txt)\n            if isinstance(data, list):\n                if data:\n                    data = data[0]\n                else:\n                    continue\n            if isinstance(data, dict):\n                dtype = data.get(\"@type\")\n                if dtype == \"Product\":\n                    nombre = nombre or data.get(\"name\")\n                    sku_val = str(data.get(\"sku\") or data.get(\"productID\") or \"\")\n                    if validar_ean(sku_val):\n                        ean = sku_val\n                    \n                  "
+        },
+        {
+          "fecha": "2026-12-14",
+          "score": 130.0,
+          "estrategia": "Scraping de alta velocidad AIMD con BFS, parsing robusto de JSON-LD/Breadcrumbs y validación estricta GS1 Módulo 10 para EANs reales. [gemini-3.5-flash-lite (Ke",
+          "fuentes_datos": [
+            "JSON-LD",
+            "BREADCRUMBS"
+          ],
+          "dominio_origen": "ecomodico.com",
+          "selectores_css": [
+            "a[href*=",
+            ".breadcrumb li, ol.breadcrumb li, .breadcrumbs a, .breadcrumb a"
+          ],
+          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    if not html:\n        return None\n\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    nombre = None\n    marca = None\n    cat1, cat2 = None, None\n    precio = None\n\n    # 1. JSON-LD Extraction\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        txt = script.string or script.text\n        if not txt:\n            continue\n        try:\n            data = json.loads(txt)\n            if isinstance(data, list):\n                for item in data:\n                    if isinstance(item, dict) and item.get(\"@type\") == \"Product\":\n                        data = item\n                        break\n            if isinstance(data, dict) and data.get(\"@type\") == \"Product\":\n                nombre = nombre or data.get(\"name\")\n                \n                gtin = str(data.get(\"gtin\") or data.get(\"gtin13\") or data.get(\"gtin14\") or data.get(\"gtin8\") or data.get(\"sku\") or \"\")\n                if validar_ean("
+        },
+        {
+          "fecha": "2026-12-14",
           "score": 126.0,
           "estrategia": "Scraper ultrarrápido AIMD con persistencia SQLite, sitemaps XML optimizados, filtrado estricto de parámetros basura y extracción multi-fuente robusta para tiend",
           "fuentes_datos": [
@@ -237,40 +267,26 @@
           "dominio_origen": "muybaratomayorista.com.ar",
           "selectores_css": [],
           "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    if not html:\n        return None\n\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    nombre = None\n    marca = None\n    cat1, cat2 = None, None\n    precio = None\n\n    # 1. Extracción desde JSON-LD\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        txt = script.string or script.text\n        if not txt:\n            continue\n        try:\n            data = json.loads(txt)\n            if isinstance(data, list):\n                if data:\n                    data = data[0]\n                else:\n                    continue\n            if isinstance(data, dict) and data.get(\"@type\") == \"Product\":\n                nombre = nombre or data.get(\"name\")\n\n                sku_val = str(data.get(\"sku\", \"\"))\n                if validar_ean(sku_val):\n                    ean = sku_val\n\n                desc = data.get(\"description\", \"\")\n                if desc and not cat1:\n                    rubro_match"
-        },
-        {
-          "fecha": "2026-12-14",
-          "score": 125.0,
-          "estrategia": "Extracción robusta basada en Ecwid/JSON-LD, validación GS1 estricta de EAN, sitemaps XML, normalización de URLs y control de velocidad AIMD con SQLite. [gemini-",
-          "fuentes_datos": [
-            "JSON-LD",
-            "META_TAGS",
-            "BREADCRUMBS"
-          ],
-          "dominio_origen": "dupontsa.com.ar",
-          "selectores_css": [],
-          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    if not html:\n        return None\n\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    nombre = None\n    marca = None\n    cat1, cat2 = None, None\n    precio = None\n\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        txt = script.string or script.text\n        if not txt:\n            continue\n        try:\n            data = json.loads(txt)\n            if isinstance(data, list):\n                if data:\n                    data = data[0]\n                else:\n                    continue\n            if isinstance(data, dict) and data.get(\"@type\") == \"Product\":\n                nombre = nombre or data.get(\"name\")\n                \n                prod_id = str(data.get(\"productId\", \"\"))\n                if validar_ean(prod_id):\n                    ean = prod_id\n                \n                if not ean:\n                    sku = str(data.get(\"sku\", \"\"))\n                    if validar_ean(sk"
-        },
-        {
-          "fecha": "2026-12-14",
-          "score": 120.0,
-          "estrategia": "Extracción robusta mediante análisis de bloques JSON-LD (Schema.org), metadatos OpenGraph, migas de pan (Breadcrumbs) y validación estricta de códigos EAN media",
-          "fuentes_datos": [
-            "JSON-LD",
-            "META_TAGS",
-            "BREADCRUMBS"
-          ],
-          "dominio_origen": "intrasistema.com",
-          "selectores_css": [
-            ".breadcrumb li, ol.breadcrumb li, .breadcrumbs a, .breadcrumb a"
-          ],
-          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    if not html:\n        return None\n\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    nombre = None\n    marca = None\n    cat1, cat2 = None, None\n    precio = None\n\n    # 1. JSON-LD Extraction\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        txt = script.string or script.text\n        if not txt:\n            continue\n        try:\n            data = json.loads(txt)\n            if isinstance(data, list):\n                if data:\n                    data = data[0]\n                else:\n                    continue\n            if isinstance(data, dict):\n                if data.get(\"@type\") == \"Product\":\n                    nombre = nombre or data.get(\"name\")\n                    \n                    gtin = data.get(\"gtin13\") or data.get(\"gtin\") or data.get(\"sku\")\n                    if isinstance(gtin, list):\n                        for g in gtin:\n                            if validar_ean"
         }
       ]
     },
     "Next.js / React": {
-      "exitos": 6,
+      "exitos": 10,
       "patrones": [
+        {
+          "fecha": "2026-12-14",
+          "score": 125.5,
+          "estrategia": "Scraper especializado para sitio Next.js con extracción robusta mediante BeautifulSoup, manejo de colas por prioridades (appendleft para muestras y append para ",
+          "fuentes_datos": [
+            "META_TAGS",
+            "BREADCRUMBS"
+          ],
+          "dominio_origen": "dellaschiava.com.ar",
+          "selectores_css": [
+            "nav a, breadcrumb a, .breadcrumbs a, ul.breadcrumb li a, a[href*="
+          ],
+          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    soup = BeautifulSoup(html, \"html.parser\")\n\n    ean = None\n    nombre = None\n    marca = None\n    cat1 = None\n    cat2 = None\n    precio = None\n\n    h1_tag = soup.find(\"h1\")\n    if h1_tag:\n        nombre = h1_tag.get_text(strip=True)\n\n    if not nombre:\n        og_title = soup.find(\"meta\", property=\"og:title\")\n        if og_title and og_title.get(\"content\"):\n            nombre = og_title[\"content\"].strip()\n\n    if not nombre:\n        title_tag = soup.find(\"title\")\n        if title_tag:\n            nombre = title_tag.get_text(strip=True)\n\n    textos_pagina = soup.get_text()\n    match_ean = re.search(\n        r\"EAN\\s*(?:[—\\-\\:\\s]|&#8212;)*\\s*(\\d{8,14})\", textos_pagina, re.I\n    )\n    if match_ean:\n        candidato = match_ean.group(1)\n        if validar_ean(candidato):\n            ean = candidato\n\n    if not ean:\n        for script in soup.find_all(\"script\"):\n            txt = script.string\n            if txt and \"789\" in txt:"
+        },
         {
           "fecha": "2026-12-14",
           "score": 115.0,
@@ -321,41 +337,34 @@
         },
         {
           "fecha": "2026-12-14",
-          "score": 113.0,
-          "estrategia": "Scraper rápido AIMD con persistencia SQLite y extracción robusta mediante JSON-LD, metadatos y validación estricta GS1 Módulo 10 para superonline.ar. [gemini-3.",
-          "fuentes_datos": [
-            "JSON-LD",
-            "META_TAGS",
-            "BREADCRUMBS"
-          ],
-          "dominio_origen": "superonline.ar",
-          "selectores_css": [
-            ".brand",
-            "nav a, breadcrumb a, .breadcrumbs a, ul.breadcrumb li a"
-          ],
-          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    soup = BeautifulSoup(html, \"html.parser\")\n    ean = None\n    marca = None\n    nombre = None\n    cat1 = None\n    cat2 = None\n    precio = None\n\n    json_ld_list = []\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        text = script.string\n        if text:\n            try:\n                data = json.loads(text.strip())\n                if isinstance(data, list):\n                    json_ld_list.extend(data)\n                else:\n                    json_ld_list.append(data)\n            except Exception:\n                pass\n\n    product_data = None\n    breadcrumbs = []\n\n    for item in json_ld_list:\n        if isinstance(item, dict):\n            item_type = item.get(\"@type\")\n            if item_type == \"Product\" or (\n                isinstance(item_type, list) and \"Product\" in item_type\n            ):\n                product_data = item\n            elif item_type == \"BreadcrumbList\":\n                "
-        },
-        {
-          "fecha": "2026-12-14",
-          "score": 113.0,
+          "score": 115.0,
           "estrategia": "Parche aplicado por Guardián",
           "fuentes_datos": [
             "JSON-LD",
             "META_TAGS",
             "BREADCRUMBS"
           ],
-          "dominio_origen": "codenoa.com.ar",
+          "dominio_origen": "boncic.com",
           "selectores_css": [
             ".brand",
             "nav a, breadcrumb a, .breadcrumbs a, ul.breadcrumb li a"
           ],
-          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    soup = BeautifulSoup(html, 'html.parser')\n    \n    ean = None\n    nombre = None\n    marca = None\n    cat1 = None\n    cat2 = None\n    precio = None\n\n    texto_html = soup.get_text()\n    match_ean_txt = re.search(r'EAN\\s*:\\s*(\\d{8,14})', texto_html, re.I)\n    if match_ean_txt:\n        ean = validar_ean(match_ean_txt.group(1))\n\n    json_ld_list = []\n    for script in soup.find_all('script', type='application/ld+json'):\n        text = script.string\n        if text:\n            try:\n                data = json.loads(text.strip())\n                if isinstance(data, list):\n                    json_ld_list.extend(data)\n                else:\n                    json_ld_list.append(data)\n            except Exception:\n                pass\n\n    product_node = None\n    breadcrumbs = []\n\n    for item in json_ld_list:\n        if isinstance(item, dict):\n            item_type = item.get('@type')\n            if item_type == 'Product' or (isi"
+          "snippet_extractor": "def extraer_producto(url: str, html: str) -> dict | None:\n    soup = BeautifulSoup(html, \"html.parser\")\n    \n    ean = None\n    nombre = None\n    marca = None\n    cat1 = None\n    cat2 = None\n    precio = None\n\n    json_ld_list = []\n    for script in soup.find_all(\"script\", type=\"application/ld+json\"):\n        text = script.string\n        if text:\n            try:\n                data = json.loads(text.strip())\n                if isinstance(data, list):\n                    json_ld_list.extend(data)\n                else:\n                    json_ld_list.append(data)\n            except Exception:\n                pass\n\n    product_node = None\n    for item in json_ld_list:\n        if isinstance(item, dict):\n            item_type = item.get(\"@type\")\n            if item_type == \"Product\" or (isinstance(item_type, list) and \"Product\" in item_type):\n                product_node = item\n                break\n\n    if product_node:\n        nombre = product_node.get(\"name\")\n        sku = product_nod"
         }
       ]
     }
   },
-  "total_exitos": 31,
+  "total_exitos": 41,
   "anti_patrones": {
+    "GENERAL": [
+      "Prohibido inferir marca desde el nombre; extraer exclusivamente de metadatos estructurados o atributos específicos, devolviendo None si no existen.",
+      "Prohibido inferir marca desde el primer token del nombre; extraer solo de metadatos estructurados (JSON-LD o itemprop) o retornar None.",
+      "Prohibido inferir marca desde el primer token del nombre; la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o retornar None.",
+      "La marca debe extraerse exclusivamente de selectores específicos (meta, JSON-LD, clases 'brand') y nunca del primer token del nombre o texto genérico.",
+      "Prohibido inferir marca desde el primer token del nombre; la marca debe provenir exclusivamente de metadatos estructurados o atributos explícitos.",
+      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD, itemprop, meta tags) o retornar None.",
+      "No inferir marca desde el nombre; extraer solo de JSON-LD o metadatos explícitos, y filtrar categorías basura mediante lista negra estricta."
+    ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
       "En plataformas Magento con breadcrumbs ausentes o vacíos, extraer las categorías complementarias a partir de la segmentación de la ruta URL y asegurar una asignación robusta de cat1 y cat2 garantizando que ambas existan cuando haya profundidad suficiente en el",
@@ -385,45 +394,30 @@
       "En tiendas WooCommerce, asegurar siempre múltiples vías de respaldo para la marca: JSON-LD (brand/name), meta tags de producto y clases de WooCommerce en la sección de metadatos."
     ],
     "A medida / Otro": [
-      "Validar siempre que el bloque de código completo para scrapers generados se entregue cerrado y sin truncamientos.",
-      "Ampliar los selectores alternativos de marcas y asegurar la extracción heurística desde el nombre del producto o breadcrumbs cuando la etiqueta específica de marca está ausente en el HTML.",
-      "Asegurar que las extracciones de productos realicen un respaldo de EAN extrayendo desde tablas alternativas o aplicando un generador determinista de hash EAN válido temporal si el producto es físico pero carece de EAN impreso oficial, garantizando que nunca de",
-      "Siempre validar la sintaxis de las sentencias SQL (INSERT OR REPLACE) y asegurar respaldos heurísticos múltiples para EAN y Nombre en scrapers a medida.",
-      "Todo scraper generado debe extraer explícitamente cat1 y cat2 utilizando los metadatos o las migas de pan disponibles en el HTML, evitando devolver valores vacíos.",
-      "Validar estrictamente que las categorías extraídas no superen una longitud razonable (ej. 50 caracteres) y tengan un formato limpio, priorizando selectores de migas de pan (breadcrumb) específicos de la plataforma.",
-      "Siempre que fallen las categorías en un scraper personalizado, se debe ampliar la flexibilidad de los selectores de breadcrumbs y asegurar un respaldo basado en la estructura de la URL (/shop/ o /categoria/).",
-      "Todo algoritmo sintético o generador de EAN de respaldo debe implementar estrictamente el cálculo matemático exacto del dígito de control de 13 dígitos de GS1 antes de asignar el valor al campo ean.",
-      "Para plataformas personalizadas, extraer marcas buscando en encabezados de paneles, clases de subtítulos o parseando explícitamente el texto del nombre del producto (ej. extrayendo la primera palabra o marca conocida) y asegurar siempre el cierre correcto del ",
       "Verificar siempre que los scripts generados en scrapers_generados/ cierren correctamente la función main y su ejecución mediante if __name__ == '__main__':.",
       "Siempre validar que el código completo del scraper generado no contenga truncamientos de sintaxis al final del archivo.",
-      "Nunca depender exclusivamente de etiquetas meta o JSON-LD para la marca; implementar heurísticas de extracción basadas en el título y normalización segura de rutas de navegación."
+      "Nunca depender exclusivamente de etiquetas meta o JSON-LD para la marca; implementar heurísticas de extracción basadas en el título y normalización segura de rutas de navegación.",
+      "Si una tienda agrupa sus productos bajo una sección genérica como 'Por Rubro' pero no provee otra categoría navegable en el breadcrumb, se debe usar esa categoría o derivarla del path de manera robusta sin descartarla arbitrariamente si es la única disponible.",
+      "En plataformas a medida donde los metadatos de producto colocan el EAN dentro de las descripciones o etiquetas auxiliares, se debe revisar explícitamente og:description, twitter:description y meta descriptions genéricas aplicando validación estricta de EAN.",
+      "En plataformas a medida o personalizadas, si el meta tag del precio es '0', buscar precios alternativos en elementos HTML o parsear bloques JSON-LD / texto antes de descartar el producto.",
+      "Siempre validar y limpiar EANs usando expresiones regulares flexibles que omitan espacios y verificar metadatos de tipo og:description junto con selectores CSS específicos para marcas en plataformas a medida.",
+      "Los scrapers de plataformas a medida deben implementar patrones múltiples de expresiones regulares enfocados en las clases y textos donde la tienda expone códigos y nombres de productos.",
+      "Nunca dejar la marca como None si existe un logotipo institucional, título o mención clara del fabricante/marca en el HTML o en la radiografía del producto.",
+      "Asegurar que los scrapers personalizados para sitios a medida busquen el nombre del producto en encabezados específicos o metadatos confiables y que la marca se extraiga limpiamente sin recurrir a marcas genéricas prohibidas.",
+      "Validar siempre la sanitización y extracción de marcas comerciales en plataformas TiendaNegocio/Custom, descartando nombres largos duplicados y asegurando que el bloque principal de ejecución no quede trunco.",
+      "Validar que si el nombre de la marca extraída coincide exactamente con el título completo del producto o contiene una descripción larga con pesos/unidades, no debe tomarse como marca válida y se debe intentar extraer de las migas de pan (breadcrumbs) o limpiar"
     ],
     "Next.js / React": [
       "En sitios construidos con Next.js o React que carecen de etiquetas meta semanticas de marca o clases HTML estandarizadas, el extractor debe implementar respaldos basados en patrones de nomenclatura del producto (ej. extrayendo la primera palabra o marca conoci",
       "Todo scraper generado debe utilizar estrictamente appendleft() para las fichas de producto detectadas y append() para la paginación o descubrimiento general de URLs.",
-      "Para tiendas de bebidas y vinotecas como Boncic que usan Next.js, asegurar siempre respaldos de extracción de marca mediante el título de la página (ej. 'SKYY COSMIC - Boncic Vinoteca') cuando el JSON-LD carezca de la propiedad brand explícita."
-    ],
-    "GENERAL": [
-      "Prohibido inferir marca desde el nombre; extraer exclusivamente de metadatos estructurados o atributos específicos, devolviendo None si no existen.",
-      "Prohibido inferir marca desde el primer token del nombre; extraer solo de metadatos estructurados (JSON-LD o itemprop) o retornar None.",
-      "Prohibido inferir marca desde el primer token del nombre; la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o retornar None."
+      "Para tiendas de bebidas y vinotecas como Boncic que usan Next.js, asegurar siempre respaldos de extracción de marca mediante el título de la página (ej. 'SKYY COSMIC - Boncic Vinoteca') cuando el JSON-LD carezca de la propiedad brand explícita.",
+      "Cuando una tienda no provee la marca en el JSON-LD de forma directa, se debe extraer analizando palabras clave conocidas, el título del producto o metadatos og:title sin usar valores genéricos.",
+      "Todo archivo generado en scrapers_generados/ debe finalizar de manera íntegra y sintácticamente correcta, cerrando todos los bloques condicionales, bucles, la función main y su invocación final."
     ]
   },
   "patrones_globales": [],
+  "ultima_auditoria_cloud": "2026-12-14T04:23:04.174112+00:00",
   "reglas_evolutivas_globales": [
-    "Se optimizó el script del scraper para chesuper.ar reestructurando la extracción del JSON-LD y asegurando que la validación de EAN y marcas procese adecuadamente todas las fuentes posibles presentes en el HTML.",
-    "Mejorar la robustez del parser de categorías incorporando múltiples selectores CSS alternativos específicos para tiendas con estructuras de menú complejas.",
-    "La validación estricta de marcas evita la polución de datos con valores genéricos, obligando al parser a refinar sus selectores de metadatos estructurados.",
-    "Se optimizó el script completo del scraper garantizando la lógica de colas appendleft/append y el parseo robusto mediante expresiones regulares y BeautifulSoup.",
-    "Mejorar la resiliencia en la extracción de campos clave mediante heurísticas de respaldo basadas en texto plano y metadatos alternativos asegura que los scrapers personalizados cumplan con los estándares de calidad del sistema.",
-    "Se regenera el archivo `scrapers_generados/scraper_masivos_com.py` de forma íntegra y robusta, asegurando la correcta lógica de inserción SQLite y cumplimiento de todas las directrices del arquitecto autónomo.",
-    "Mejorar la robustez del parsing de productos en sitios de comercio electrónico de tipo general donde la estructuración de datos en JSON-LD suele estar incompleta.",
-    "Se ajusta la lógica de extracción para soportar códigos internos SKU convertidos a EAN interno o la búsqueda avanzada en metaetiquetas y tablas relacionales de la tienda.",
-    "La robustez de los scrapers depende tanto de la conectividad de red como de la integridad de las consultas SQLite transaccionales y la extracción tolerante a fallos de metadatos.",
-    "Se mejoró la función extraer_producto para inspeccionar la estructura de la página y metadatos de descripción con el fin de poblar cat1 y cat2 de forma robusta.",
-    "Mejorar la robustez ante metadatos mal formateados asegura que los datos persistidos en la base SQLite mantengan calidad estandarizada.",
-    "Se ha optimizado la función extraer_producto para que capture categorías de manera robusta incluso cuando los breadcrumbs presentan clases atípicas, garantizando el cumplimiento de los campos obligatorios.",
-    "Mejorar la robustez de los scrapers a medida asegurando que los fallos detectados por el supervisor en pruebas de 10 productos se corrijan directamente en el generador de EANs virtuales de último recurso.",
     "La detección temprana de campos faltantes permite robustecer las funciones de extracción mejorando el fallback basado en texto plano cuando los datos estructurados no están presentes.",
     "La robustez ante cortes de generación es vital para mantener la consistencia en entornos distribuidos de scraping.",
     "Se optimizó el script completo para asegurar el manejo correcto de colas, persistencia en SQLite y la total conformidad con las reglas de extracción y validación.",
@@ -432,7 +426,17 @@
     "La correcta priorización de la cola garantiza que las fichas de producto sean procesadas prioritariamente optimizando los tiempos de ejecución de las pruebas y la estabilidad del crawler.",
     "Se optimizó el script del scraper para extraer dinámicamente la marca desde el sufijo del título og:title separando por guiones cuando no existe brand en el JSON-LD.",
     "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
-    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2."
-  ],
-  "ultima_auditoria_cloud": "2026-12-14T04:03:37.964977+00:00"
+    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
+    "Mejorar la lógica de categorías en scrapers de plataformas a medida para asegurar que cat1 nunca devuelva None cuando la página muestra explícitamente una estructura de sección.",
+    "Mejora en la robustez de extracción de marcas secundarias y metadatos estructurados en plataformas Next.js.",
+    "La robustez ante fallos por interrupciones de script requiere supervisar la integridad sintáctica de los ficheros generados antes de su ejecución en entornos de prueba masiva.",
+    "La robustez ante esquemas personalizados mejora considerablemente al escanear sistemáticamente todas las etiquetas meta de tipo descripción y validarlas de forma independiente antes de recurrir a la búsqueda global por regex en todo el HTML.",
+    "Se mejoró la función extraer_producto para admitir selectores secundarios de precio y asegurar la extracción correcta de los datos de Farmax.",
+    "Mejorar la resiliencia en la extracción de metadatos evita fallos en scrapers de sitios con estructuras HTML personalizadas.",
+    "La adaptabilidad en la extracción de metadatos evita fallos en pruebas de 10 productos en plataformas no estandarizadas.",
+    "Los scrapers a medida sin selectores estructurados de marca requieren buscar texto alternativo en los encabezados, logotipos o metadatos para cumplir con la integridad de los datos sin infringir las normas de marca genérica.",
+    "Se ha refinado la lógica de extracción de nombre y marca en el scraper individual, validando que el script cumpla estrictamente con la interfaz requerida y mantenga la robustez ante la ausencia de metadatos estándar.",
+    "Se ha reconstruido el scraper completo implementando las rutinas exactas de limpieza, BFS, manejo de sitemaps y validación estricta de EAN exigidas por el sistema central.",
+    "Mejorar la robustez en la extracción de marcas en plataformas 'A medida / Otro' donde los administradores del sitio web introducen descripciones completas en los campos de marca del esquema de metadatos."
+  ]
 }
