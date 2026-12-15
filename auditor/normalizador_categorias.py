@@ -29,7 +29,7 @@ class VeredictoBucketCat(BaseModel):
     accion: Literal["MAPEAR_BLOQUE", "AUDITAR_FILA_POR_FILA"]
     norm_cat1: str = ""
     norm_cat2: str = ""
-    confidence: float = Field(ge=0.0, le=1.0)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class PlanBucketsCat(BaseModel):
