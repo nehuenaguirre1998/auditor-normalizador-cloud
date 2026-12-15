@@ -49,7 +49,8 @@ class PlanFilasCat(BaseModel):
 
 
 def _producto_key(fila: Dict[str, Any]) -> str:
-    valor = str(fila.get("id") or "").strip()
+    raw_value = fila.get("id")
+    valor = "" if raw_value is None else str(raw_value).strip()
     if not valor:
         raise ValueError("Cada producto debe incluir un id estable de Supabase.")
     return valor
