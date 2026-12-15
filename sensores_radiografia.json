@@ -29,10 +29,10 @@
   "aprendizaje_fallos": {
     "GENERAL": {
       "OTHER": 5,
-      "STAGNATION": 9,
-      "ZERO_SAVED": 28,
-      "ultima_vez": "2026-12-15T22:39:20.390455+00:00",
-      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 215s)"
+      "STAGNATION": 11,
+      "ZERO_SAVED": 33,
+      "ultima_vez": "2026-12-15T22:56:32.693205+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 269s)"
     },
     "Magento": {
       "OTHER": 4,
@@ -52,34 +52,34 @@
       "OTHER": 2,
       "SQLITE": 6,
       "SYNTAX": 1,
-      "PAGINATION": 2,
-      "ultima_vez": "2026-12-15T22:29:23.884103+00:00",
+      "PAGINATION": 3,
+      "ultima_vez": "2026-12-15T22:56:37.449920+00:00",
       "BAD_CATEGORY": 4,
       "EAN_NOT_FOUND": 2,
-      "MISSING_BRAND": 6,
-      "PRIORITY_QUEUE": 6,
-      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+      "MISSING_BRAND": 8,
+      "PRIORITY_QUEUE": 8,
+      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
     },
     "Tienda Nube": {
-      "OTHER": 9,
-      "SQLITE": 20,
-      "ultima_vez": "2026-12-15T22:46:25.063871+00:00",
+      "OTHER": 12,
+      "SQLITE": 24,
+      "ultima_vez": "2026-12-15T22:57:48.175308+00:00",
       "BAD_CATEGORY": 8,
-      "EAN_NOT_FOUND": 6,
-      "MISSING_BRAND": 1,
-      "PRIORITY_QUEUE": 7,
-      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+      "EAN_NOT_FOUND": 10,
+      "MISSING_BRAND": 5,
+      "PRIORITY_QUEUE": 12,
+      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
     },
     "WooCommerce": {
       "OTHER": 24,
-      "SQLITE": 9,
+      "SQLITE": 11,
       "SYNTAX": 3,
       "PAGINATION": 4,
-      "ultima_vez": "2026-12-15T21:52:20.650130+00:00",
+      "ultima_vez": "2026-12-15T22:58:24.176220+00:00",
       "BAD_CATEGORY": 5,
       "MISSING_BRAND": 13,
       "PRIORITY_QUEUE": 10,
-      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+      "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     },
     "A medida / Otro": {
       "OTHER": 22,
@@ -102,7 +102,7 @@
       "ultimo_detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append()."
     }
   },
-  "corridas_analizadas": 264,
+  "corridas_analizadas": 265,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 20,
@@ -196,9 +196,9 @@
       "BREADCRUMBS": 5
     },
     "A medida / Otro": {
-      "JSON-LD": 8,
-      "META_TAGS": 8,
-      "BREADCRUMBS": 8
+      "JSON-LD": 9,
+      "META_TAGS": 9,
+      "BREADCRUMBS": 9
     },
     "Next.js / React": {
       "JSON-LD": 1

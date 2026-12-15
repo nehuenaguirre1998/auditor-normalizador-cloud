@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 113,
+      "exitos": 114,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -554,7 +554,7 @@
       ]
     }
   },
-  "total_exitos": 268,
+  "total_exitos": 269,
   "anti_patrones": {
     "GENERAL": [
       "Prohibido extraer marca mediante split() del nombre o heurísticas de texto genérico; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o ser None.",
@@ -596,9 +596,6 @@
       "Los scrapers generados deben utilizar siempre appendleft para las URLs de fichas de producto prioritarias y append para las URLs de paginación y sitemaps."
     ],
     "PrestaShop": [
-      "Todo scraper debe implementar una separación lógica en la cola: las fichas de producto detectadas deben priorizarse mediante appendleft, mientras que las URLs de paginación o sitemaps deben añadirse mediante append para mantener el orden de profundidad.",
-      "En plataformas PrestaShop con menús personalizados, auditar los contenedores de navegación mediante clases visibles en la radiografía compacta en lugar de asumir selectores estándar .breadcrumb.",
-      "Nunca usar 'sku' o 'mpn' como fallback de EAN. Si el JSON-LD no contiene un gtin válido, el campo EAN debe quedar nulo para evitar falsos positivos.",
       "En plataformas PrestaShop, extraer la marca examinando rigurosamente el bloque JSON-LD y los selectores de fabricante específicos de la tienda, devolviendo None si no existe evidencia real.",
       "En PrestaShop, la marca debe extraerse exclusivamente de bloques JSON-LD o selectores específicos de fabricante (itemprop='brand'), nunca del nombre. La cola debe usar appendleft para URLs de producto detectadas y append para el resto, garantizando que el sist",
       "Uso obligatorio de collections.deque con appendleft para productos y append para sitemaps/paginación; extracción de marca y EAN exclusivamente desde JSON-LD o meta tags, devolviendo None si no hay evidencia real.",
@@ -610,24 +607,27 @@
       "Prohibido usar valores por defecto como 'General' o 'Sin Marca'. Si la información no existe en metadatos (JSON-LD/Meta), el campo debe ser None. Uso estricto de appendleft para productos.",
       "En PrestaShop, extraer categorías de breadcrumbs, marca de metadatos o atributos de fabricante, y EAN de etiquetas específicas, usando siempre collections.deque con appendleft para productos y append para navegación.",
       "En PrestaShop, siempre priorizar el sitemap.xml para descubrir URLs. Usar collections.deque con appendleft para productos y append para navegación. Extraer marca y EAN exclusivamente de JSON-LD o metadatos, devolviendo None si no hay evidencia real.",
-      "En PrestaShop, si el JSON-LD está vacío, extraer EAN mediante regex de variables JS (productReference) y buscar marca en metadatos o atributos específicos, devolviendo None si no hay evidencia real. Usar siempre appendleft para productos."
+      "En PrestaShop, si el JSON-LD está vacío, extraer EAN mediante regex de variables JS (productReference) y buscar marca en metadatos o atributos específicos, devolviendo None si no hay evidencia real. Usar siempre appendleft para productos.",
+      "En PrestaShop, siempre usar collections.deque con appendleft para URLs de productos y append para navegación. La marca debe extraerse exclusivamente de metadatos (JSON-LD, meta tags) o atributos explícitos, devolviendo None si no hay evidencia real.",
+      "En PrestaShop, priorizar siempre el sitemap.xml para descubrimiento, usar collections.deque (appendleft para productos, append para navegación) y extraer marca/EAN exclusivamente de metadatos o regex validados, devolviendo None si no hay evidencia.",
+      "En PrestaShop, si el JSON-LD y los metadatos 'product:brand' fallan, buscar en nodos con ID 'manufacturer_name' o clases específicas de fabricante, incluso si tienen estilos de ocultación, pero siempre validando la existencia del texto antes de asignar."
     ],
     "Tienda Nube": [
-      "Importar siempre explícitamente las clases necesarias de los módulos estándar de Python (ej. `from datetime import datetime, timezone`) para evitar conflictos de nombres y atributos faltantes.",
-      "Para tiendas Tienda Nube, si el EAN no se halla en las propiedades estándar de JSON-LD, realizar una búsqueda regex exhaustiva sobre el bloque de características y metadatos de descripción garantizando la validación GS1 estricta.",
-      "Para Tienda Nube, extraer la marca priorizando el JSON-LD de tipo Organization o Product, o el metadato og:site_name limpiando prefijos, y validar rigurosamente el EAN por Módulo 10 GS1.",
-      "Para Tienda Nube, extraer el EAN priorizando las características adicionales del HTML y el JSON-LD con validación GS1 estricta, y extraer la marca desde og:site_name o JSON-LD Organization sin inferencias arbitrarias.",
-      "Asegurar siempre que los scripts generados en scrapers_generados/ estén completos sintácticamente, contengan la lógica de rastreo ('decar' y 'append') intacta, y validen rigurosamente el EAN y la marca sin truncamientos de red.",
-      "Validar estrictamente la sintaxis completa del bloque de código generado en scrapers_generados/ asegurando que las consultas SQL e inserciones estén completas y balanceadas sin caracteres sueltos.",
-      "Para Tienda Nube, el EAN debe extraerse prioritariamente de JSON-LD (gtin) o del nodo .js-product-sku, y la marca debe obtenerse exclusivamente de JSON-LD o meta tags, nunca del nombre del producto.",
-      "Para Tienda Nube, extraer EAN exclusivamente de JSON-LD (gtin) o nodos .js-product-sku, y marca desde JSON-LD o meta tags, evitando inferencias del nombre del producto y validando siempre con GS1.",
       "Todo scraper generado para Tienda Nube debe mantener estrictamente el uso de deque con appendleft para URLs prioritarias/fichas y append para sitemaps/paginación, extrayendo EAN por Módulo 10 y marcas exclusivamente de JSON-LD o metadatos oficiales.",
       "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD (gtin/sku) y validarse con GS1; la marca debe obtenerse exclusivamente de JSON-LD o meta tags, prohibiendo inferencias del nombre del producto.",
       "Todo scraper debe utilizar collections.deque con appendleft() para URLs de alta prioridad (fichas) y append() para descubrimiento (sitemaps/paginación), validando siempre el EAN mediante el algoritmo de módulo 10 y extrayendo marcas exclusivamente de JSON-LD o",
       "Para Tienda Nube, si el JSON-LD no contiene una marca válida (distinta de 'PAÑAL' o 'Sin Marca'), se debe intentar extraer de meta tags o descartar el producto. Las categorías deben normalizarse siempre, repitiendo cat1 en cat2 si solo existe un nivel.",
       "Si el JSON-LD devuelve una marca genérica (ej. 'PAÑAL', 'Sin Marca'), el scraper debe intentar extraer la marca desde los meta tags (og:site_name o similares) o descartar el producto, nunca aceptar valores genéricos.",
       "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD (gtin/sku) o mediante regex en meta tags (og:title), y la marca debe extraerse de JSON-LD o meta tags, nunca inferirse del nombre. Las categorías deben normalizarse repitiendo cat1 en cat2 si",
-      "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD, pero con respaldo obligatorio en el og:title mediante regex. La marca debe extraerse de JSON-LD o meta tags, nunca inferirse, y las categorías deben normalizarse repitiendo cat1 en cat2 si n"
+      "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD, pero con respaldo obligatorio en el og:title mediante regex. La marca debe extraerse de JSON-LD o meta tags, nunca inferirse, y las categorías deben normalizarse repitiendo cat1 en cat2 si n",
+      "Todo scraper debe usar collections.deque con appendleft() para fichas y append() para paginación/sitemap. La marca debe extraerse exclusivamente de JSON-LD o meta tags, devolviendo None si no es explícita.",
+      "Para Tienda Nube, la marca debe extraerse de JSON-LD o meta tags (og:site_name o title), y si no es explícita, devolver None. Las categorías deben normalizarse repitiendo cat1 en cat2 si no hay subcategoría.",
+      "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD, con respaldo obligatorio en el og:title mediante regex. La marca debe extraerse exclusivamente de metadatos estructurados o meta tags, devolviendo None si no es explícita, y las categorías d",
+      "Para Tienda Nube, el EAN debe extraerse prioritariamente del JSON-LD, con respaldo obligatorio en el og:title mediante regex. La marca debe extraerse exclusivamente de metadatos estructurados o meta tags, devolviendo None si no es explícita.",
+      "Para Tienda Nube, el EAN debe extraerse mediante una jerarquía: 1. JSON-LD (gtin/sku), 2. Regex en og:title, 3. Regex en meta description. La marca debe ser estrictamente extraída de metadatos o devuelta como None.",
+      "Para Tienda Nube, el EAN debe extraerse mediante jerarquía: 1. JSON-LD (gtin/sku), 2. Regex en og:title, 3. Regex en meta description. La marca debe ser estrictamente extraída de metadatos o devuelta como None.",
+      "Para Tienda Nube, priorizar la extracción de EAN mediante regex en el HTML (buscando 'Número de pieza') y JSON-LD, y forzar la marca a None si no existe en el JSON-LD explícitamente.",
+      "Para Tienda Nube, la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, itemprop) o selectores específicos; si no hay evidencia explícita, el scraper debe devolver None. Prohibido inferir marca desde el nombre del producto."
     ],
     "WooCommerce": [
       "En tiendas WooCommerce donde el SKU incluye un sufijo decimal (ej: .1) que corresponde al EAN real de 13 dígitos, la función validar_ean debe limpiar el sufijo y validar el código base de 13 dígitos de manera robusta.",
@@ -684,33 +684,179 @@
   "patrones_globales": [],
   "errores_recurrentes": [
     {
-      "veces": 9,
+      "veces": 11,
+      "detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas).",
+      "dominios": [
+        "ddr.com.ar",
+        "farmaciadelsiglo.com.ar",
+        "todoregaladomayorista.com.ar",
+        "thegamershop.com.ar",
+        "farmaciaslafrancodelsur.com.ar",
+        "dipal.com.ar"
+      ],
+      "error_key": "SQLITE",
+      "plataforma": "WooCommerce",
+      "prevencion": "Escribir exclusivamente en la ruta --db, crear esquema de productos, hacer commit y cerrar conexión; no usar DBs globales como fallback. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7790079019616.",
+      "ultima_vez": "2026-12-15T22:58:23Z"
+    },
+    {
+      "veces": 4,
+      "detalle": "Faltaron campos en url_muestra_1: ['marca'].",
+      "dominios": [
+        "mitrelibreria.com.ar"
+      ],
+      "error_key": "MISSING_BRAND",
+      "plataforma": "Tienda Nube",
+      "prevencion": "Buscar brand/manufacturer en JSON-LD, meta, datos estructurados y especificaciones; devolver None si no hay evidencia, nunca una marca genérica. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7797336020309.",
+      "ultima_vez": "2026-12-15T22:57:47Z"
+    },
+    {
+      "veces": 12,
+      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
+      "dominios": [
+        "tienda.aptecnologia.com.ar",
+        "elespejolibros.com.ar",
+        "querubinbebe.com.ar",
+        "perfulook.com.ar",
+        "libreriadonquijote.com.ar",
+        "lspalermo.com.ar",
+        "mitrelibreria.com.ar"
+      ],
+      "error_key": "PRIORITY_QUEUE",
+      "plataforma": "Tienda Nube",
+      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7797336020309.",
+      "ultima_vez": "2026-12-15T22:56:55Z"
+    },
+    {
+      "veces": 8,
+      "detalle": "Faltaron campos en url_muestra_1: ['marca'].",
+      "dominios": [
+        "bartola.com.ar",
+        "tienda.jugueteriaploppy.com.ar",
+        "tienda.llanirdistribuidora.com.ar",
+        "tienda.petoys.com.ar",
+        "cocinaconvalentino.com.ar"
+      ],
+      "error_key": "MISSING_BRAND",
+      "plataforma": "PrestaShop",
+      "prevencion": "Buscar brand/manufacturer en JSON-LD, meta, datos estructurados y especificaciones; devolver None si no hay evidencia, nunca una marca genérica. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7798037290640.",
+      "ultima_vez": "2026-12-15T22:56:37Z"
+    },
+    {
+      "veces": 33,
+      "detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 269s)",
+      "dominios": [
+        "buscalibre.com.ar",
+        "confortjorge.com",
+        "mercator.com.ar",
+        "fansdelvino.com.ar",
+        "cupra.com.ar",
+        "nordenpet.com.ar",
+        "saberlibros.com.ar",
+        "lemalibros.com.ar",
+        "somosmobu.com.ar",
+        "pccore.com.ar",
+        "arwan.com.ar",
+        "casagigli.com.ar"
+      ],
+      "error_key": "ZERO_SAVED",
+      "plataforma": "GENERAL",
+      "prevencion": "Comparar EAN de referencia con HTML y respuesta extraer_producto; si no hay evidencia real, detener pronto y no recorrer miles de URLs inútiles. Observación: Comparar el progreso de SQLite y las URLs visitadas antes de relanzar; no repetir el mismo rescate sin evidencia nueva.",
+      "ultima_vez": "2026-12-15T22:56:32Z"
+    },
+    {
+      "veces": 3,
+      "detalle": "NO_PAGINATION_SIGNAL: no se detecta lógica de paginación/sitemap en el AST.",
+      "dominios": [
+        "tienda.llanirdistribuidora.com.ar",
+        "tienda.petoys.com.ar",
+        "cocinaconvalentino.com.ar"
+      ],
+      "error_key": "PAGINATION",
+      "plataforma": "PrestaShop",
+      "prevencion": "Implementar next/page/offset/cursor y explorar sitemap XML (<loc>) además de enlaces de categorías; poner topes para evitar bucles y comprobar más de una página. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7798037290640.",
+      "ultima_vez": "2026-12-15T22:56:07Z"
+    },
+    {
+      "veces": 8,
+      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
+      "dominios": [
+        "lezamapc.com.ar",
+        "rosario.dipa.ar",
+        "tienda.jugueteriaploppy.com.ar",
+        "tienda.llanirdistribuidora.com.ar",
+        "cocinaconvalentino.com.ar"
+      ],
+      "error_key": "PRIORITY_QUEUE",
+      "plataforma": "PrestaShop",
+      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7798037290640.",
+      "ultima_vez": "2026-12-15T22:55:52Z"
+    },
+    {
+      "veces": 12,
       "detalle": "extraer_producto devolvió None o vacío en url_muestra_1.",
       "dominios": [
         "centroculturalcabildo.ar",
         "distrilimp.ar",
         "tienda.aptecnologia.com.ar",
         "querubinbebe.com.ar",
-        "perfulook.com.ar"
+        "perfulook.com.ar",
+        "lspalermo.com.ar"
       ],
       "error_key": "OTHER",
       "plataforma": "Tienda Nube",
-      "prevencion": "Usar la radiografía y los logs de la corrida para formular una hipótesis comprobable. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 8022297064253.",
-      "ultima_vez": "2026-12-15T22:46:24Z"
+      "prevencion": "Usar la radiografía y los logs de la corrida para formular una hipótesis comprobable. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7798317563341.",
+      "ultima_vez": "2026-12-15T22:55:33Z"
     },
     {
-      "veces": 7,
-      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
+      "veces": 11,
+      "detalle": "Estancado (+0 en 3 ciclos)",
       "dominios": [
-        "tienda.aptecnologia.com.ar",
+        "jugueteriascarrousel.com.ar",
+        "distribuidoramp.com.ar",
+        "nordenpet.com.ar",
+        "somosmobu.com.ar",
+        "pccore.com.ar",
+        "candy.com.ar",
+        "tiendamacro.com.ar",
+        "arwan.com.ar",
+        "digiya.com.ar",
+        "vitis.com.ar"
+      ],
+      "error_key": "STAGNATION",
+      "plataforma": "GENERAL",
+      "prevencion": "Comparar URLs visitadas, filas SQLite y timestamps; rescatar solo con evidencia nueva y evitar reiniciar el mismo proceso sin cambio de hipótesis. Observación: Comparar el progreso de SQLite y las URLs visitadas antes de relanzar; no repetir el mismo rescate sin evidencia nueva.",
+      "ultima_vez": "2026-12-15T22:54:26Z"
+    },
+    {
+      "veces": 10,
+      "detalle": "EAN inválido GS1 en url_muestra_1: '577065'.",
+      "dominios": [
+        "centroculturalcabildo.ar",
         "elespejolibros.com.ar",
-        "querubinbebe.com.ar",
+        "libreriadonquijote.com.ar"
+      ],
+      "error_key": "EAN_NOT_FOUND",
+      "plataforma": "Tienda Nube",
+      "prevencion": "Buscar gtin/ean/barcode/código en JSON-LD, meta, atributos y nodos cercanos; conservar solo EAN GS1 válido y nunca fabricar códigos. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 9786313034314.",
+      "ultima_vez": "2026-12-15T22:54:16Z"
+    },
+    {
+      "veces": 24,
+      "detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas).",
+      "dominios": [
+        "growlerstore.com.ar",
+        "distrilimp.ar",
+        "bebidasimportadasrecoleta.com.ar",
+        "bmimport.com.ar",
+        "laguiaonline.com.ar",
+        "tienda.aptecnologia.com.ar",
         "perfulook.com.ar"
       ],
-      "error_key": "PRIORITY_QUEUE",
+      "error_key": "SQLITE",
       "plataforma": "Tienda Nube",
-      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 8022297064253.",
-      "ultima_vez": "2026-12-15T22:45:26Z"
+      "prevencion": "Escribir exclusivamente en la ruta --db, crear esquema de productos, hacer commit y cerrar conexión; no usar DBs globales como fallback. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 8022297064253.",
+      "ultima_vez": "2026-12-15T22:53:08Z"
     },
     {
       "veces": 12,
@@ -848,39 +994,6 @@
       "ultima_vez": "2026-12-15T22:39:23Z"
     },
     {
-      "veces": 28,
-      "detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 215s)",
-      "dominios": [
-        "buscalibre.com.ar",
-        "confortjorge.com",
-        "mercator.com.ar",
-        "fansdelvino.com.ar",
-        "cupra.com.ar",
-        "nordenpet.com.ar",
-        "saberlibros.com.ar",
-        "lemalibros.com.ar",
-        "somosmobu.com.ar",
-        "pccore.com.ar",
-        "arwan.com.ar"
-      ],
-      "error_key": "ZERO_SAVED",
-      "plataforma": "GENERAL",
-      "prevencion": "Comparar EAN de referencia con HTML y respuesta extraer_producto; si no hay evidencia real, detener pronto y no recorrer miles de URLs inútiles. Observación: Comparar el progreso de SQLite y las URLs visitadas antes de relanzar; no repetir el mismo rescate sin evidencia nueva.",
-      "ultima_vez": "2026-12-15T22:39:19Z"
-    },
-    {
-      "veces": 6,
-      "detalle": "EAN_REFERENCE_MISMATCH: la ficha debía extraer 9789504977650, pero devolvió ['9789877193053'].",
-      "dominios": [
-        "centroculturalcabildo.ar",
-        "elespejolibros.com.ar"
-      ],
-      "error_key": "EAN_NOT_FOUND",
-      "plataforma": "Tienda Nube",
-      "prevencion": "Buscar gtin/ean/barcode/código en JSON-LD, meta, atributos y nodos cercanos; conservar solo EAN GS1 válido y nunca fabricar códigos. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 9789504977650.",
-      "ultima_vez": "2026-12-15T22:37:57Z"
-    },
-    {
       "veces": 10,
       "detalle": "Faltaron campos en url_muestra_1: ['ean'].",
       "dominios": [
@@ -918,18 +1031,6 @@
       "ultima_vez": "2026-12-15T22:29:23Z"
     },
     {
-      "veces": 2,
-      "detalle": "NO_PAGINATION_SIGNAL: no se detecta lógica de paginación/sitemap en el AST.",
-      "dominios": [
-        "tienda.llanirdistribuidora.com.ar",
-        "tienda.petoys.com.ar"
-      ],
-      "error_key": "PAGINATION",
-      "plataforma": "PrestaShop",
-      "prevencion": "Implementar next/page/offset/cursor y explorar sitemap XML (<loc>) además de enlaces de categorías; poner topes para evitar bucles y comprobar más de una página. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 6941607330999.",
-      "ultima_vez": "2026-12-15T22:28:46Z"
-    },
-    {
       "veces": 4,
       "detalle": "Faltaron campos en url_muestra_1: ['cat1', 'cat2'].",
       "dominios": [
@@ -941,34 +1042,6 @@
       "plataforma": "PrestaShop",
       "prevencion": "Extraer categorías desde breadcrumbs o taxonomía de la ficha, no desde el menú global; normalizar nombres y no usar Home/Shop/General. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 6941607330999.",
       "ultima_vez": "2026-12-15T22:28:28Z"
-    },
-    {
-      "veces": 6,
-      "detalle": "Faltaron campos en url_muestra_1: ['marca', 'cat1', 'cat2'].",
-      "dominios": [
-        "bartola.com.ar",
-        "tienda.jugueteriaploppy.com.ar",
-        "tienda.llanirdistribuidora.com.ar",
-        "tienda.petoys.com.ar"
-      ],
-      "error_key": "MISSING_BRAND",
-      "plataforma": "PrestaShop",
-      "prevencion": "Buscar brand/manufacturer en JSON-LD, meta, datos estructurados y especificaciones; devolver None si no hay evidencia, nunca una marca genérica. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 6941607330999.",
-      "ultima_vez": "2026-12-15T22:28:23Z"
-    },
-    {
-      "veces": 6,
-      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
-      "dominios": [
-        "lezamapc.com.ar",
-        "rosario.dipa.ar",
-        "tienda.jugueteriaploppy.com.ar",
-        "tienda.llanirdistribuidora.com.ar"
-      ],
-      "error_key": "PRIORITY_QUEUE",
-      "plataforma": "PrestaShop",
-      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7792435000177.",
-      "ultima_vez": "2026-12-15T22:27:01Z"
     },
     {
       "veces": 6,
@@ -985,24 +1058,6 @@
       "ultima_vez": "2026-12-15T22:26:35Z"
     },
     {
-      "veces": 9,
-      "detalle": "Estancado (+0 en 3 ciclos)",
-      "dominios": [
-        "jugueteriascarrousel.com.ar",
-        "distribuidoramp.com.ar",
-        "nordenpet.com.ar",
-        "somosmobu.com.ar",
-        "pccore.com.ar",
-        "candy.com.ar",
-        "tiendamacro.com.ar",
-        "arwan.com.ar"
-      ],
-      "error_key": "STAGNATION",
-      "plataforma": "GENERAL",
-      "prevencion": "Comparar URLs visitadas, filas SQLite y timestamps; rescatar solo con evidencia nueva y evitar reiniciar el mismo proceso sin cambio de hipótesis. Observación: Comparar el progreso de SQLite y las URLs visitadas antes de relanzar; no repetir el mismo rescate sin evidencia nueva.",
-      "ultima_vez": "2026-12-15T22:26:02Z"
-    },
-    {
       "veces": 2,
       "detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 10 filas (0 válidas). Rechazadas por campo vacío/inválido: {'ean': 10, 'marca': 10}.",
       "dominios": [
@@ -1013,22 +1068,6 @@
       "plataforma": "PrestaShop",
       "prevencion": "Buscar gtin/ean/barcode/código en JSON-LD, meta, atributos y nodos cercanos; conservar solo EAN GS1 válido y nunca fabricar códigos. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7798310074981.",
       "ultima_vez": "2026-12-15T22:24:42Z"
-    },
-    {
-      "veces": 20,
-      "detalle": "Solo 0/10 válidos (rc=-9, timeout=True). SQLite: 0 filas (0 válidas).",
-      "dominios": [
-        "growlerstore.com.ar",
-        "distrilimp.ar",
-        "bebidasimportadasrecoleta.com.ar",
-        "bmimport.com.ar",
-        "laguiaonline.com.ar",
-        "tienda.aptecnologia.com.ar"
-      ],
-      "error_key": "SQLITE",
-      "plataforma": "Tienda Nube",
-      "prevencion": "Escribir exclusivamente en la ruta --db, crear esquema de productos, hacer commit y cerrar conexión; no usar DBs globales como fallback. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7795473001229.",
-      "ultima_vez": "2026-12-15T22:22:03Z"
     },
     {
       "veces": 5,
@@ -1180,21 +1219,6 @@
       "ultima_vez": "2026-12-15T21:44:18Z"
     },
     {
-      "veces": 9,
-      "detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas).",
-      "dominios": [
-        "ddr.com.ar",
-        "farmaciadelsiglo.com.ar",
-        "todoregaladomayorista.com.ar",
-        "thegamershop.com.ar",
-        "farmaciaslafrancodelsur.com.ar"
-      ],
-      "error_key": "SQLITE",
-      "plataforma": "WooCommerce",
-      "prevencion": "Escribir exclusivamente en la ruta --db, crear esquema de productos, hacer commit y cerrar conexión; no usar DBs globales como fallback. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7500435168809.",
-      "ultima_vez": "2026-12-15T21:11:11Z"
-    },
-    {
       "veces": 5,
       "detalle": "Categoría basura en url_muestra_1 (General).",
       "dominios": [
@@ -1238,33 +1262,10 @@
       "plataforma": "Shopify",
       "prevencion": "Extraer categorías desde breadcrumbs o taxonomía de la ficha, no desde el menú global; normalizar nombres y no usar Home/Shop/General. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 4242005528929.",
       "ultima_vez": "2026-12-15T19:59:49Z"
-    },
-    {
-      "veces": 4,
-      "detalle": "extraer_producto devolvió None o vacío en url_muestra_1.",
-      "dominios": [
-        "e-tdfi.com.ar"
-      ],
-      "error_key": "OTHER",
-      "plataforma": "Next.js / React",
-      "prevencion": "Usar la radiografía y los logs de la corrida para formular una hipótesis comprobable. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 8713439215663.",
-      "ultima_vez": "2026-12-15T19:49:31Z"
     }
   ],
-  "ultima_auditoria_cloud": "2026-12-15T22:47:53.272488+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T22:58:29.905680+00:00",
   "reglas_evolutivas_globales": [
-    "La estructura de la web es un repositorio de archivos. El scraper debe tratar cada documento como una ficha potencial, validando el EAN contra el estándar GS1 antes de procesar. Se ha eliminado la lógica de marca genérica.",
-    "La arquitectura debe tratar los documentos como fuentes de datos estructurados mediante el análisis de texto plano. Se ha implementado una búsqueda de marca más robusta que busca el fabricante en el contexto del EAN.",
-    "Se ha ajustado el scraper para buscar la marca en los breadcrumbs y en el texto de la página, manteniendo la integridad de los datos al no inventar marcas genéricas.",
-    "La arquitectura debe ser agnóstica a la estructura de navegación del sitio; al integrar el sitemap, eliminamos la necesidad de adivinar patrones de paginación complejos en sitios a medida.",
-    "Se ajusta la función extraer_producto para inspeccionar selectores adicionales dentro del HTML de Unipel para la marca, asegurando robustez y cumplimiento estricto con las reglas de validación de EAN y marcas.",
-    "La validación rigurosa de las colas de rastreo y el cumplimiento de las reglas de metadatos evitan errores de tipo NO_PRIORITY_QUEUE y garantizan la persistencia exitosa de los registros en SQLite.",
-    "Se ha optimizado la función extraer_producto para ser más robusta ante la estructura de Tienda Nube, asegurando que si no hay EAN o marca válida, el registro se descarte correctamente en lugar de guardar datos corruptos.",
-    "Se ha implementado una lógica de extracción más jerárquica: primero JSON-LD (fuente más confiable), luego meta tags, y finalmente selectores específicos de Tienda Nube, descartando cualquier dato que no pase la validación GS1.",
-    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
-    "La implementación de la jerarquía de extracción (JSON-LD -> Meta -> DOM) junto con la gestión estricta de la cola garantiza que el sistema no se estanque y solo persista datos validados, evitando la corrupción de la base de datos con marcas genéricas.",
-    "La validación de EAN mediante módulo 10 es crítica. Se ha reforzado la lógica de extracción de categorías para que, ante la ausencia de un segundo nivel, se replique el primero, cumpliendo con la regla de negocio de no dejar campos vacíos.",
-    "Se ha reforzado la jerarquía de extracción: JSON-LD -> Meta Tags -> DOM, asegurando que la validación de marca sea estricta y que las categorías siempre tengan un valor válido replicando cat1 en cat2 si es necesario.",
     "Se ha reforzado la jerarquía de extracción: JSON-LD -> Meta Tags -> DOM. Se implementó la replicación de cat1 en cat2 para cumplir con la regla de negocio de no dejar categorías vacías y se aseguró el uso de collections.deque con appendleft para fichas de producto.",
     "Se ha reforzado la jerarquía de extracción: JSON-LD -> Meta Tags -> DOM, asegurando que la validación de marca sea estricta y que las categorías siempre tengan un valor válido, cumpliendo con la regla de negocio de no dejar campos vacíos.",
     "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
@@ -1277,6 +1278,19 @@
     "He implementado una búsqueda jerárquica: primero JSON-LD, luego meta tags (og:title/description), y finalmente el DOM. Se ha corregido la lógica de categorías para evitar nodos de navegación raíz.",
     "El sistema ahora prioriza la validación de EAN GS1 y la limpieza de categorías antes de considerar un producto como 'guardado'. Se ha endurecido el validador para que no acepte parches que no resuelvan la falta de marca real.",
     "Se ha mejorado la resiliencia del scraper implementando una búsqueda de EAN mediante regex en el título (og:title) como respaldo, dado que el JSON-LD a veces es truncado en Tienda Nube.",
-    "He consolidado la lógica de extracción para que sea resiliente a truncamientos de JSON-LD, asegurando que si el EAN no está en el JSON, se busque en el título, y si la marca no es explícita, se devuelva None en lugar de valores genéricos."
+    "He consolidado la lógica de extracción para que sea resiliente a truncamientos de JSON-LD, asegurando que si el EAN no está en el JSON, se busque en el título, y si la marca no es explícita, se devuelva None en lugar de valores genéricos.",
+    "La implementación de la cola de prioridad asegura que el scraper procese primero las fichas de producto detectadas, mejorando la tasa de éxito inicial. La validación estricta de marca evita la contaminación de la base de datos con valores genéricos.",
+    "Se ha implementado una extracción jerárquica: JSON-LD primero, luego regex en og:title para EAN y marca. Se ha forzado el uso de collections.deque para priorizar fichas de producto sobre navegación de sitemap.",
+    "He consolidado la lógica de extracción para que sea resiliente a truncamientos de JSON-LD, asegurando que si el EAN no está en el JSON, se busque en el título, y si la marca no es explícita, se devuelva None en lugar de valores genéricos. Se ha forzado el uso de collections.deque",
+    "Se ha consolidado la lógica de extracción para ser resiliente a truncamientos de JSON-LD, asegurando que si el EAN no está en el JSON, se busque en el título, y si la marca no es explícita, se devuelva None en lugar de valores genéricos.",
+    "He consolidado la lógica de extracción para ser resiliente a truncamientos de JSON-LD, asegurando que si el EAN no está en el JSON, se busque en el título y meta description, y si la marca no es explícita, se devuelva None en lugar de valores genéricos.",
+    "Se ha reforzado la resiliencia del scraper ante JSON-LD truncados y se ha asegurado que la marca no sea inferida, cumpliendo estrictamente con la política de no usar valores genéricos.",
+    "Se ha consolidado la lógica de extracción para ser resiliente a JSON-LD truncados, asegurando que si el EAN no está en el JSON, se busque en el título y meta description, y si la marca no es explícita, se devuelva None en lugar de valores genéricos.",
+    "Se ha implementado una jerarquía de extracción más estricta y se ha corregido el uso de la cola (deque) para asegurar que las fichas de producto tengan prioridad absoluta sobre el sitemap.",
+    "Se ha consolidado la estructura del scraper para ser resiliente a la falta de JSON-LD, priorizando la extracción de EAN desde la URL y metadatos, y asegurando que la marca no sea inferida, cumpliendo con la política de no usar valores genéricos.",
+    "Se ha consolidado la estructura para ser resiliente a la falta de JSON-LD, priorizando la extracción de EAN desde la URL y metadatos, y asegurando que la marca no sea inferida, cumpliendo con la política de no usar valores genéricos.",
+    "Se ha reforzado la resiliencia del scraper ante la falta de datos estructurados, priorizando la extracción de metadatos y asegurando que la marca no sea inferida, cumpliendo estrictamente con la política de no usar valores genéricos.",
+    "Se ha implementado una jerarquía de extracción de EAN más robusta (JSON-LD -> meta tags) y se ha asegurado que la marca sea tratada como un campo opcional estricto, devolviendo None si no se encuentra en el DOM, evitando así el uso de valores genéricos.",
+    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca."
   ]
 }
