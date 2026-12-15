@@ -112,12 +112,20 @@ def auditar_y_normalizar_marcas(
         )
         raw_json, _ = consultar_gemini(prompt, schema_cls=PlanGruposMarcas)
         plan = PlanGruposMarcas.model_validate_json(raw_json)
-        vistos = set()
+        conteo_ids: Dict[int, int] = defaultdict(int)
+        por_id: Dict[int, VeredictoGrupoMarca] = {}
         for veredicto in plan.veredictos:
-            if veredicto.id < 0 or veredicto.id >= len(lote) or veredicto.id in vistos:
+            if 0 <= veredicto.id < len(lote):
+                conteo_ids[veredicto.id] += 1
+                por_id[veredicto.id] = veredicto
+
+        vistos = set()
+        for idx, (raw_marca, items) in enumerate(lote):
+            if conteo_ids.get(idx, 0) != 1:
+                resumen["sin_clasificar"] += len(items)
                 continue
-            vistos.add(veredicto.id)
-            raw_marca, items = lote[veredicto.id]
+            vistos.add(idx)
+            veredicto = por_id[idx]
             canon = veredicto.marca_canonica.strip()
             if veredicto.accion == "VALIDA" and canon and not _es_marca_ruido_obvio(canon):
                 propuestas.append({
@@ -139,10 +147,6 @@ def auditar_y_normalizar_marcas(
                     stats_tienda[str(item.get("tienda") or "")]["sucias"] += 1
                 por_extraer.extend(items)
             else:
-                resumen["sin_clasificar"] += len(items)
-
-        for idx, (_, items) in enumerate(lote):
-            if idx not in vistos:
                 resumen["sin_clasificar"] += len(items)
 
     for inicio in range(0, len(por_extraer), 55):
@@ -167,16 +171,22 @@ def auditar_y_normalizar_marcas(
         plan = PlanMarcasIndividuales.model_validate_json(raw_json)
         esperados = {str(item.get("ean") or "").strip() for item in sublote}
         resultado_por_ean: Dict[str, Tuple[str, float]] = {}
+        eans_duplicados_respuesta = set()
         for resultado in plan.resultados:
             ean = resultado.ean.strip()
             marca = resultado.marca_real.strip()
-            if ean in esperados and ean not in resultado_por_ean and marca:
+            if ean not in esperados:
+                continue
+            if ean in resultado_por_ean:
+                eans_duplicados_respuesta.add(ean)
+                resultado_por_ean.pop(ean, None)
+            elif ean not in eans_duplicados_respuesta and marca:
                 resultado_por_ean[ean] = (marca, resultado.confidence)
 
         for item in sublote:
             ean = str(item.get("ean") or "").strip()
             resultado = resultado_por_ean.get(ean)
-            if not resultado:
+            if ean in eans_duplicados_respuesta or not resultado:
                 resumen["sin_clasificar"] += 1
                 continue
             marca, confianza = resultado
