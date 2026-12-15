@@ -25,6 +25,11 @@ MODELOS_OPERATIVOS = [
 ]
 TIMEOUT_GEMINI_SEG = 55
 
+# Los resultados nuevos de Gemini quedan en revisión manual por defecto.
+AUTO_APLICAR_RESULTADOS_IA = os.getenv("AUTO_APLICAR_RESULTADOS_IA", "false").strip().lower() in {
+    "1", "true", "yes", "si", "sí", "on"
+}
+
 # Tiempos y tamaños de lote
 MAX_MINUTOS_CORRIDA = int(os.getenv("MAX_MINUTOS_CORRIDA", "13"))
 FILAS_POR_RONDA = int(os.getenv("FILAS_POR_RONDA", "1200"))
