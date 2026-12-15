@@ -35,6 +35,7 @@ def ejecutar_auditoria_cloud() -> None:
     )
 
     total_auditadas = 0
+    total_revision_manual = 0
     total_marcas_0tok = 0
     total_marcas_rescatadas = 0
     total_cats_0tok = 0
@@ -74,12 +75,24 @@ def ejecutar_auditoria_cloud() -> None:
         nuevas_reglas_cat += res_c["reglas_guardadas"]
 
         payload_update: List[Dict[str, Any]] = []
+        sin_clasificar = 0
         for it in pendientes:
-            ean = it["ean"]
+            ean = str(it.get("ean") or "").strip()
+            if not ean:
+                sin_clasificar += 1
+                continue
+            # No se inventan valores por defecto: si falta una clasificación,
+            # el producto permanece pendiente para revisión/reintento.
+            if ean not in mapa_marcas or ean not in mapa_cats:
+                sin_clasificar += 1
+                continue
             nombre = str(it.get("nombre") or "").strip()
             pres, unid = extraer_presentacion_unidad(nombre)
-            nc1, nc2 = mapa_cats.get(ean, ("Almacén", "Varios"))
-            m_norm = mapa_marcas.get(ean, str(it.get("marca") or "").strip() or "SIN MARCA")
+            nc1, nc2 = mapa_cats[ean]
+            m_norm = mapa_marcas[ean]
+            if not nc1 or not nc2 or not m_norm:
+                sin_clasificar += 1
+                continue
 
             payload_update.append(
                 {
@@ -92,6 +105,7 @@ def ejecutar_auditoria_cloud() -> None:
                 }
             )
 
+        total_revision_manual += sin_clasificar
         guardados = actualizar_productos_auditados(payload_update)
         total_auditadas += guardados
 
@@ -102,7 +116,8 @@ def ejecutar_auditoria_cloud() -> None:
             reglas_cat_maestro = cargar_plantillas_categorias_maestro()
 
         print(
-            f"  -> Guardados: {guardados} | Marcas (0-tok: {res_m['0_tokens']}, rescatadas: {res_m['rescatadas_nombre']}) | "
+            f"  -> Guardados: {guardados} | En revisión: {sin_clasificar} | "
+            f"Marcas (0-tok: {res_m['0_tokens']}, rescatadas: {res_m['rescatadas_nombre']}) | "
             f"Cats (0-tok: {res_c['0_tokens']}, Gemini: {res_c['gemini_bloques'] + res_c['gemini_url_fila']})",
             flush=True,
         )
@@ -120,7 +135,8 @@ def ejecutar_auditoria_cloud() -> None:
             f"🧹 <b>Auditoría y Normalización Cloud Completada</b>\n"
             f"⏱️ <b>Duración:</b> {duracion_min} min | <b>Filas auditadas:</b> {total_auditadas:,}\n"
             f"🏷️ <b>Marcas:</b> {total_marcas_0tok:,} por diccionario | {total_marcas_rescatadas:,} rescatadas del nombre (+{nuevas_reglas_marca} reglas)\n"
-            f"🗂️ <b>Categorías:</b> {total_cats_0tok:,} por plantilla (0 tokens) | {total_cats_gemini:,} por Gemini (+{nuevas_reglas_cat} reglas)\n"
+            f"🗂️ <b>Categorías:</b> {total_cats_0tok:,} por plantilla (0 tokens) | {total_cats_gemini:,} por Gemini (+{nuevas_reglas_cat} propuestas)\n"
+            f"🕵️ <b>Pendientes de revisión:</b> {total_revision_manual:,}\n"
             f"🧠 <b>Gemini:</b> {st_gem['llamadas']} llamadas | In: {st_gem['tokens_in']:,} / Out: {st_gem['tokens_out']:,} tokens"
             f"{parches_txt}"
         )
