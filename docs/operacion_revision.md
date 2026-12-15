@@ -1,6 +1,6 @@
 # Operación de la cola de revisión
 
-El worker no promociona automáticamente nuevas reglas generadas por Gemini al maestro. Las propuestas se almacenan en la tabla ya utilizada por el proyecto, `pipeline_estado`, mediante su columna JSON `payload`.
+El worker no promociona automáticamente nuevas reglas generadas por Gemini al maestro. Además, las decisiones nuevas de Gemini para marca/categoría quedan en **modo solo propuestas por defecto**: `AUTO_APLICAR_RESULTADOS_IA=false`. Las reglas exactas ya existentes en los diccionarios maestros y las extracciones deterministas siguen funcionando. Las propuestas se almacenan en la tabla ya utilizada por el proyecto, `pipeline_estado`, mediante su columna JSON `payload`.
 
 ## Claves de estado
 
@@ -18,7 +18,7 @@ El worker no promociona automáticamente nuevas reglas generadas por Gemini al m
 4. Aprobar solo decisiones correctas. Las marcas aprobadas deben incorporarse a `mapeo_marcas` con `accion = VALIDA`; las categorías deben incorporarse a `mapeo_categorias` con `estado = mapeado`, respetando la restricción única de los tres niveles crudos.
 5. Mantener las propuestas rechazadas como rechazadas o archivarlas según el proceso operativo acordado. No copiar el lote completo al maestro.
 
-El worker no realiza este paso de aprobación. Se deja deliberadamente fuera de la ruta automática para evitar que el modelo se convierta en juez de sus propias propuestas.
+El worker no realiza este paso de aprobación. Se deja deliberadamente fuera de la ruta automática para evitar que el modelo se convierta en juez de sus propias propuestas. Para habilitar la aplicación directa de nuevas decisiones de Gemini, se debe configurar la variable de repositorio `AUTO_APLICAR_RESULTADOS_IA=true`; no hacerlo hasta calibrar la confianza con un conjunto etiquetado manualmente, revisar la PK de `productos` y validar la RPC en staging. El workflow usa `false` cuando la variable no está configurada.
 
 ## Revisión de código
 
@@ -37,3 +37,8 @@ No ejecutar directamente código almacenado en `pipeline_estado`.
 El repositorio no contiene la definición SQL de `productos`, índices, RLS ni la función `aplicar_auditoria_lote`. Por eso esta rama implementa serialización de ejecuciones de GitHub Actions y evita procesar EAN duplicados dentro del lote actual, pero **no puede garantizar exclusión mutua frente a otros workers o procesos externos**.
 
 Para esa garantía falta implementar y desplegar un claim/lease atómico en Supabase sobre la clave primaria real de `productos`, y modificar la RPC para actualizar por esa clave primaria (no solo por EAN). No se agregó una migración especulativa porque el tipo/nombre de la PK y el SQL actual no están versionados en este repositorio.
+
+
+## Protección de escritura de la cola
+
+Antes de actualizar `propuestas_normalizacion`, el worker distingue una clave inexistente de un error de lectura o un payload JSON inválido. Ante error/corrupción, aborta la escritura para no reemplazar el contenido anterior por una cola vacía. Esto no resuelve la carrera read-modify-write entre procesos concurrentes: para evitar pérdida de propuestas entre workers todavía se necesita una RPC atómica de append o una tabla dedicada con una fila por propuesta y restricciones únicas.
