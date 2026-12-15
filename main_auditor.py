@@ -133,9 +133,10 @@ if __name__ == "__main__":
             break
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
+            if "429" in str(exc) or "RESOURCE_EXHAUSTED" in str(exc):
+                print("[INFO] Error de cuota detectado, abortando reintento inmediato.", flush=True)
+                break
             if intento == 0:
                 ok, detalle = intentar_autoreparacion(exc)
-                print(f"[AUTOREPAIR] {detalle}", flush=True)
-                if ok:
-                    continue
+                if ok: continue
             raise
