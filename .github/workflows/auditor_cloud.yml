@@ -44,6 +44,7 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AUTO_APLICAR_RESULTADOS_IA: ${{ vars.AUTO_APLICAR_RESULTADOS_IA || 'false' }}
         run: python main_auditor.py
 
       - name: Guardar memoria evolutiva en el repo si hubo cambios
