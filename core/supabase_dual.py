@@ -248,8 +248,12 @@ def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
         return 0
 
     clave = "propuestas_normalizacion"
-    estado = cargar_estado_scrapers(clave) or {}
-    pendientes = estado.get("items", []) if isinstance(estado, dict) else []
+    estado = _cargar_estado_scrapers_para_modificar(clave)
+    # No reemplazar el JSON existente por una cola vacía si la lectura falló
+    # o si el payload almacenado está corrupto/no tiene el formato esperado.
+    if estado is None:
+        return 0
+    pendientes = estado.get("items", [])
     if not isinstance(pendientes, list):
         pendientes = []
 
@@ -289,6 +293,28 @@ def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
             return 0
     return len(nuevos)
 
+
+def _cargar_estado_scrapers_para_modificar(clave: str) -> Optional[Dict[str, Any]]:
+    """Distingue una clave inexistente de un error/corrupción de lectura."""
+    try:
+        resp = sb_scrapers().table("pipeline_estado").select("payload").eq("clave", clave).limit(1).execute()
+    except Exception as e:
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] No se pudo leer ({type(e).__name__}); se omite la escritura.",
+            flush=True,
+        )
+        return None
+
+    if not resp.data:
+        return {}
+    payload = resp.data[0].get("payload")
+    if not isinstance(payload, dict):
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] El payload no es un objeto JSON; se omite la escritura.",
+            flush=True,
+        )
+        return None
+    return payload
 
 def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     try:
