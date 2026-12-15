@@ -134,11 +134,14 @@ def registrar_aprendizaje_y_parchear_scrapers(
                             "created_at": datetime.now(timezone.utc).isoformat(),
                         }
                     )
-                    guardar_estado_scrapers(
+                    guardado = guardar_estado_scrapers(
                         "propuestas_scraper",
                         {"version": 1, "items": items_propuestos[-20:]},
                     )
-                    acciones_realizadas.append(f"{tienda} ({archivo_py}: propuesta pendiente de revisión)")
+                    if guardado:
+                        acciones_realizadas.append(f"{tienda} ({archivo_py}: propuesta pendiente de revisión)")
+                    else:
+                        print(f"[EVOLUCION AVISO ({tienda})] No se pudo persistir la propuesta.", flush=True)
         except Exception as e:
             print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
 
