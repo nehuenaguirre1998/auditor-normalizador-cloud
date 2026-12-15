@@ -204,14 +204,21 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
     if limite < 1:
         return []
     token = str(uuid.uuid4())
-    resp = sb_scrapers().rpc(
-        "claim_productos_auditoria",
-        {
-            "p_limit": min(limite, 2000),
-            "p_claim_token": token,
-            "p_lease_seconds": AUDIT_LEASE_SECONDS,
-        },
-    ).execute()
+    try:
+        resp = sb_scrapers().rpc(
+            "claim_productos_auditoria",
+            {
+                "p_limit": min(limite, 2000),
+                "p_claim_token": token,
+                "p_lease_seconds": AUDIT_LEASE_SECONDS,
+            },
+        ).execute()
+    except Exception as exc:
+        raise RuntimeError(
+            "No se pudo reclamar la cola de auditoría. Aplique "
+            "supabase/migrations/20261215_auditoria_queue_v2.sql en Supabase Scrapers "
+            "y verifique que la clave del worker tenga permisos service_role."
+        ) from exc
     filas = resp.data or []
     for fila in filas:
         if not fila.get("id"):
