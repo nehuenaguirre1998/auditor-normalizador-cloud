@@ -560,11 +560,6 @@
   "total_exitos": 187,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto plano genéricas; la marca debe obtenerse estrictamente de metadatos estructurados (JSON-LD, meta tags específicos) o atributos oficiales, retornando None si ",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) y nunca inferirse del nombre del producto mediante split.",
-      "Prohibido extraer la marca infiriéndola del nombre con split() o palabras genéricas; la marca debe venir explícitamente de metadatos fiables o estructura limpia, o retornar None si no existe.",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o de términos genéricos como 'Gaseosa', 'Pack', 'Oferta'; la marca debe provenir estrictamente de campos estructurados (JSON-LD, meta, atributos de tabla) y validarse.",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o del nombre del sitio web; debe ser extraída exclusivamente de metadatos o atributos estructurados, o devolverse como None.",
       "Prohibido extraer la marca infiriéndola de la primera palabra del título si no está explícitamente estructurada en JSON-LD, metadatos o atributos oficiales; retornar None si falta.",
       "Prohibido extraer la marca infiriéndola del primer token del nombre o de palabras genéricas (Pack, Oferta, Gaseosa); si no existe marca explícita, retornar None.",
       "Prohibido extraer la marca infiriéndola del nombre con split()[0] o palabras genéricas; usar únicamente metadatos estructurados (JSON-LD, meta og:brand, atributos reales) y retornar None si no existe.",
@@ -574,13 +569,21 @@
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el nombre del producto.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre del producto.",
       "Prohibido inferir marca desde el nombre del producto; solo extraer de campos estructurados (JSON-LD/meta/atributos) o devolver None.",
-      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos."
+      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
+      "No inferir marca desde el nombre del producto; si no existe en metadatos estructurados, asignar None explícitamente.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags, atributos específicos) y nunca inferirse del nombre del producto.",
+      "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados (JSON-LD/Meta).",
+      "La marca debe extraerse exclusivamente de campos estructurados (JSON-LD, meta, atributos) y nunca inferirse del nombre del producto mediante split."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
       "En plataformas Magento con breadcrumbs ausentes o vacíos, extraer las categorías complementarias a partir de la segmentación de la ruta URL y asegurar una asignación robusta de cat1 y cat2 garantizando que ambas existan cuando haya profundidad suficiente en el",
       "En plataformas Magento, la marca puede encontrarse en bloques de atributos específicos con clases como 'brand' o 'manufacturer', o dentro de metadatos estructurados. Es obligatorio validar que si no hay marca, el producto se descarte o se extraiga mediante exp",
-      "Todo scraper generado debe contener de forma completa el bucle principal de ejecución, control de base de datos transaccional, lectura de sitemaps por regex y descubrimiento de páginas de categoría o paginación sin dejar código trunco."
+      "Todo scraper generado debe contener de forma completa el bucle principal de ejecución, control de base de datos transaccional, lectura de sitemaps por regex y descubrimiento de páginas de categoría o paginación sin dejar código trunco.",
+      "Los scrapers de Magento deben buscar el EAN no solo en JSON-LD y metadatos estándar, sino también explorando celdas de tablas HTML con etiquetas o atributos específicos (como 'EAN' en filas de especificaciones técnicas).",
+      "En tiendas Magento, verificar siempre los selectores específicos de marca de la plataforma (`.product-marca`, `.brand`, etc.) antes de recurrir a busquedas genéricas por texto.",
+      "Asegurar siempre la integridad del código completo entregado en los scrapers generados, verificando que los bloques de extracción de marca, EAN y categorías contemplen tanto metadatos JSON-LD como tablas de especificaciones HTML y atributos directos."
     ],
     "Shopify": [
       "Asegurar selectores robustos para las categorías (tanto breadcrumbs como metadatos de Shopify como `product_type` o etiquetas jerárquicas) y verificar la integridad completa del script antes de guardarlo.",
@@ -657,11 +660,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T05:14:00.308813+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T05:26:47.367287+00:00",
   "reglas_evolutivas_globales": [
-    "La robustez ante la ausencia de marcas explícitas en esquemas JSON-LD fragmentados requiere múltiples capas de respaldo en el DOM y análisis de metadatos.",
-    "La robustez del buscador de fichas mejora drásticamente cuando la estructura de colas prioriza la profundidad en productos y amplitud en listados.",
-    "La robustez ante fallos de EAN mejora drásticamente al auditar los nodos específicos indicados en la radiografía compacta, asegurando la tasa de éxito del 100% en las pruebas de productos.",
     "Garantizar una estrategia BFS/DFS híbrida con colas de doble terminación optimiza el rendimiento y acelera la recolección de productos válidos.",
     "La robustez de los scrapers autónomos depende directamente de la diversidad de fuentes de descubrimiento (sitemaps, menús categóricos y paginación en listados), garantizando la persistencia exacta en SQLite y cumpliendo estrictamente con las normativas de validación de marcas y E",
     "La robustez ante cortes de código en la síntesis inicial se mitiga validando que la estructura sintáctica del archivo final cierre todos sus bloques y bucles antes de su despliegue.",
@@ -683,6 +683,9 @@
     "El sistema escaló correctamente al Guadian y reintentó, pero al persistir la falta de marca en la URL de muestra proporcionada, se agotaron los intentos para ese dominio específico. El motor de síntesis requiere reforzar la extracción robusta de marcas en WooCommerce.",
     "La robustez de los scrapers a medida requiere inspeccionar los nodos específicos indicados en nodos_marca_ean_html cuando los selectores estándar fallan.",
     "Se ha actualizado el scraper para parsear de manera más resiliente la marca y la editorial desde los metadatos y el texto descriptivo estructurado.",
-    "La validación estricta de campos obligatorios garantiza una alta calidad de datos en la base de datos, eliminando la necesidad de marcas por defecto y forzando a mejorar los selectores específicos de extracción."
+    "La validación estricta de campos obligatorios garantiza una alta calidad de datos en la base de datos, eliminando la necesidad de marcas por defecto y forzando a mejorar los selectores específicos de extracción.",
+    "La robustez ante plataformas Magento mejora notablemente al respaldar la extracción de EANs mediante expresiones regulares sobre bloques de texto de atributos logísticos y la revisión de selectores CSS específicos de tablas de especificaciones.",
+    "La robustez del parser aumenta considerablemente al añadir selectores específicos por plataforma CMS detectada en la radiografía inicial.",
+    "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado."
   ]
 }
