@@ -26,11 +26,11 @@ def obtener_api_keys() -> List[str]:
             continue
         if k == "GEMINI_API_KEY":
             pares.append((1, val))
-        elif re.fullmatch(r"GEMINI_API_KEY_\\d+", k):
+        elif re.fullmatch(r"GEMINI_API_KEY_\d+", k):
             pares.append((int(k.split("_")[-1]), val))
     pares.sort(key=lambda x: x[0])
     keys = [v for _, v in pares]
-    for extra in re.split(r"[,;\\s]+", os.getenv("GEMINI_API_KEYS", "")):
+    for extra in re.split(r"[,;\s]+", os.getenv("GEMINI_API_KEYS", "")):
         if extra.strip():
             keys.append(extra.strip())
     return list(dict.fromkeys(keys))
@@ -52,7 +52,7 @@ def _schema_fingerprint(schema_cls: Any) -> str:
 
 
 def _cache_key(prompt: str, schema_cls: Any) -> str:
-    material = "\\n".join(
+    material = "\n".join(
         (_CACHE_VERSION, prompt, _schema_fingerprint(schema_cls), ",".join(MODELOS_OPERATIVOS))
     )
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
@@ -97,7 +97,7 @@ def consultar_gemini(
     # clave_cache se conserva como namespace opcional, pero nunca reemplaza la
     # huella del prompt y el esquema: evita mezclar respuestas de contratos distintos.
     h = hashlib.sha256(
-        f"{clave_cache}\\n{_cache_key(prompt, schema_cls)}".encode("utf-8")
+        f"{clave_cache}\n{_cache_key(prompt, schema_cls)}".encode("utf-8")
     ).hexdigest()
     ahora = time.monotonic()
 
