@@ -9,8 +9,8 @@
     "price": 7,
     "title": 8,
     "product": 8,
-    "category": 10,
-    "categoria": 10
+    "category": 11,
+    "categoria": 11
   },
   "keywords_nodos": {
     "ean": 13,
@@ -29,10 +29,10 @@
   "aprendizaje_fallos": {
     "GENERAL": {
       "OTHER": 4,
-      "STAGNATION": 2,
-      "ZERO_SAVED": 7,
-      "ultima_vez": "2026-12-15T20:19:49.296926+00:00",
-      "ultimo_detalle": "Estancado (+0 en 3 ciclos)"
+      "STAGNATION": 3,
+      "ZERO_SAVED": 10,
+      "ultima_vez": "2026-12-15T20:48:53.325803+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (74 visitadas, 0s)"
     },
     "Shopify": {
       "SQLITE": 4,
@@ -49,28 +49,30 @@
     },
     "Tienda Nube": {
       "OTHER": 2,
-      "SQLITE": 4,
-      "ultima_vez": "2026-12-15T20:11:22.723347+00:00",
+      "SQLITE": 12,
+      "ultima_vez": "2026-12-15T20:46:50.793589+00:00",
       "BAD_CATEGORY": 1,
       "EAN_NOT_FOUND": 3,
       "MISSING_BRAND": 1,
-      "ultimo_detalle": "Solo 8/10 válidos (rc=0, timeout=False). SQLite: 9 filas (8 válidas). Rechazadas por campo vacío/inválido: {'cat1': 1, 'cat2': 1}."
+      "ultimo_detalle": "Solo 2/10 válidos (rc=0, timeout=False). SQLite: 2 filas (2 válidas)."
     },
     "WooCommerce": {
       "OTHER": 6,
-      "SQLITE": 2,
+      "SQLITE": 4,
       "SYNTAX": 1,
-      "ultima_vez": "2026-12-15T20:19:36.456475+00:00",
-      "MISSING_BRAND": 6,
+      "ultima_vez": "2026-12-15T20:25:22.872165+00:00",
+      "MISSING_BRAND": 8,
       "PRIORITY_QUEUE": 4,
-      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+      "ultimo_detalle": "Solo 7/10 válidos (rc=0, timeout=False). SQLite: 7 filas (7 válidas)."
     },
     "A medida / Otro": {
-      "OTHER": 6,
-      "SQLITE": 3,
-      "ultima_vez": "2026-12-15T20:17:58.963521+00:00",
+      "OTHER": 7,
+      "SQLITE": 8,
+      "ultima_vez": "2026-12-15T20:47:52.412979+00:00",
+      "BAD_CATEGORY": 1,
+      "MISSING_BRAND": 1,
       "PRIORITY_QUEUE": 1,
-      "ultimo_detalle": "Solo 1/10 válidos (rc=0, timeout=False). SQLite: 1 filas (1 válidas)."
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -80,14 +82,14 @@
       "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     }
   },
-  "corridas_analizadas": 246,
+  "corridas_analizadas": 250,
   "keywords_breadcrumbs": {
     "path": 7,
-    "ruta": 10,
-    "migas": 11,
-    "category": 9,
-    "categoria": 9,
-    "breadcrumb": 12
+    "ruta": 11,
+    "migas": 12,
+    "category": 10,
+    "categoria": 10,
+    "breadcrumb": 13
   },
   "params_basura_globales": [
     "utm_source",
@@ -138,7 +140,8 @@
     "controller",
     "submitcurrency",
     "r",
-    "f"
+    "f",
+    "entry_pat"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
@@ -153,19 +156,19 @@
       "BREADCRUMBS": 1
     },
     "Tienda Nube": {
+      "JSON-LD": 4,
+      "META_TAGS": 4,
+      "BREADCRUMBS": 4
+    },
+    "WooCommerce": {
       "JSON-LD": 3,
       "META_TAGS": 3,
       "BREADCRUMBS": 3
     },
-    "WooCommerce": {
-      "JSON-LD": 1,
-      "META_TAGS": 1,
-      "BREADCRUMBS": 1
-    },
     "A medida / Otro": {
-      "JSON-LD": 2,
-      "META_TAGS": 2,
-      "BREADCRUMBS": 2
+      "JSON-LD": 3,
+      "META_TAGS": 3,
+      "BREADCRUMBS": 3
     }
   }
 }
