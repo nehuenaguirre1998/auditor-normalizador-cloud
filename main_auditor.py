@@ -15,6 +15,7 @@ from core.supabase_dual import (
     enviar_telegram,
     esc_html,
     leer_productos_pendientes_auditoria,
+    marcar_productos_revision,
 )
 
 
@@ -22,9 +23,9 @@ def ejecutar_auditoria_cloud() -> None:
     inicio = time.monotonic()
     limite_seg = MAX_MINUTOS_CORRIDA * 60
 
-    print("==================================================================", flush=True)
+    print("=" * 66, flush=True)
     print(f"AUDITOR Y NORMALIZADOR CLOUD INICIADO | Tope: {MAX_MINUTOS_CORRIDA}m", flush=True)
-    print("==================================================================", flush=True)
+    print("=" * 66, flush=True)
 
     reglas_cat_maestro = cargar_plantillas_categorias_maestro()
     dicc_marcas, marcas_canonicas = cargar_diccionario_marcas_maestro()
@@ -35,13 +36,15 @@ def ejecutar_auditoria_cloud() -> None:
     )
 
     total_auditadas = 0
+    total_revision = 0
     total_marcas_0tok = 0
+    total_marcas_gemini = 0
     total_marcas_rescatadas = 0
     total_cats_0tok = 0
     total_cats_gemini = 0
-    nuevas_reglas_cat = 0
-    nuevas_reglas_marca = 0
-    scrapers_parcheados: List[str] = []
+    propuestas_marcas = 0
+    propuestas_cats = 0
+    scrapers_propuestos: List[str] = []
     ronda = 0
 
     while (time.monotonic() - inicio) < (limite_seg - 65):
@@ -52,90 +55,112 @@ def ejecutar_auditoria_cloud() -> None:
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
-            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
+            print(
+                f"[ESPERA ACTIVA] 0 pendientes reclamables. Reintentando en 45s "
+                f"(quedan {restante}s)...",
+                flush=True,
+            )
             time.sleep(45)
             continue
 
         ronda += 1
-        print(f"\n[RONDA #{ronda}] Procesando {len(pendientes)} productos sin auditar...", flush=True)
+        print(f"\n[RONDA #{ronda}] Procesando {len(pendientes)} productos reclamados...", flush=True)
 
         mapa_marcas, stats_m_tienda, res_m = auditar_y_normalizar_marcas(
             pendientes, dicc_marcas, marcas_canonicas
         )
         total_marcas_0tok += res_m["0_tokens"]
+        total_marcas_gemini += res_m["gemini_grupos"]
         total_marcas_rescatadas += res_m["rescatadas_nombre"]
-        nuevas_reglas_marca += res_m["reglas_nuevas"]
+        propuestas_marcas += res_m["reglas_propuestas"]
 
         mapa_cats, stats_c_tienda, res_c = normalizar_categorias_lote(
             pendientes, mapa_marcas, reglas_cat_maestro
         )
         total_cats_0tok += res_c["0_tokens"]
         total_cats_gemini += res_c["gemini_bloques"] + res_c["gemini_url_fila"]
-        nuevas_reglas_cat += res_c["reglas_guardadas"]
+        propuestas_cats += res_c["reglas_propuestas"]
 
         payload_update: List[Dict[str, Any]] = []
-        for it in pendientes:
-            ean = it["ean"]
-            nombre = str(it.get("nombre") or "").strip()
-            pres, unid = extraer_presentacion_unidad(nombre)
-            nc1, nc2 = mapa_cats.get(ean, ("Almacén", "Varios"))
-            m_norm = mapa_marcas.get(ean, str(it.get("marca") or "").strip() or "SIN MARCA")
+        filas_revision: List[Dict[str, Any]] = []
+        for item in pendientes:
+            product_id = str(item["id"])
+            brand = mapa_marcas.get(product_id)
+            category = mapa_cats.get(product_id)
+            if not brand or not category:
+                missing = []
+                if not brand:
+                    missing.append("marca")
+                if not category:
+                    missing.append("categoria")
+                filas_revision.append({
+                    "id": product_id,
+                    "_audit_claim_token": item["_audit_claim_token"],
+                    "motivo": "Clasificación no aprobada por validadores: " + ", ".join(missing),
+                })
+                continue
 
-            payload_update.append(
-                {
-                    "ean": ean,
-                    "marca_norm": m_norm,
-                    "norm_cat1": nc1,
-                    "norm_cat2": nc2,
-                    "presentacion": pres,
-                    "unidad": unid,
-                }
-            )
+            presentation, unit = extraer_presentacion_unidad(str(item.get("nombre") or "").strip())
+            payload_update.append({
+                "id": product_id,
+                "_audit_claim_token": item["_audit_claim_token"],
+                "ean": str(item.get("ean") or ""),
+                "marca_norm": brand,
+                "norm_cat1": category[0],
+                "norm_cat2": category[1],
+                "presentacion": presentation,
+                "unidad": unit,
+            })
 
-        guardados = actualizar_productos_auditados(payload_update)
-        total_auditadas += guardados
+        saved = actualizar_productos_auditados(payload_update)
+        reviewed = marcar_productos_revision(filas_revision)
+        total_auditadas += saved
+        total_revision += reviewed
 
-        parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
-        scrapers_parcheados.extend(parches)
-
-        if res_c["reglas_guardadas"] > 0:
-            reglas_cat_maestro = cargar_plantillas_categorias_maestro()
+        scraper_suggestions = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
+        scrapers_propuestos.extend(scraper_suggestions)
 
         print(
-            f"  -> Guardados: {guardados} | Marcas (0-tok: {res_m['0_tokens']}, rescatadas: {res_m['rescatadas_nombre']}) | "
-            f"Cats (0-tok: {res_c['0_tokens']}, Gemini: {res_c['gemini_bloques'] + res_c['gemini_url_fila']})",
+            f"  -> Auditados: {saved} | En revisión: {reviewed} | "
+            f"Marcas (maestro: {res_m['0_tokens']}, Gemini: {res_m['gemini_grupos']}, "
+            f"extracción: {res_m['rescatadas_nombre']}) | "
+            f"Categorías (maestro: {res_c['0_tokens']}, Gemini: "
+            f"{res_c['gemini_bloques'] + res_c['gemini_url_fila']}, "
+            f"sin clasificar: {res_c['sin_clasificar']})",
             flush=True,
         )
 
-    duracion_min = round((time.monotonic() - inicio) / 60.0, 1)
-    st_gem = estadisticas_gemini()
+    duration_min = round((time.monotonic() - inicio) / 60.0, 1)
+    gemini_stats = estadisticas_gemini()
 
-    if total_auditadas > 0 or scrapers_parcheados:
-        parches_txt = (
-            f"\n🧬 <b>Scrapers parcheados en nube:</b> {esc_html(', '.join(dict.fromkeys(scrapers_parcheados)))}"
-            if scrapers_parcheados
+    if total_auditadas > 0 or total_revision > 0 or scrapers_propuestos:
+        suggestions = (
+            f"\n🧬 <b>Scrapers con propuesta pendiente:</b> "
+            f"{esc_html(', '.join(dict.fromkeys(scrapers_propuestos)))}"
+            if scrapers_propuestos
             else ""
         )
         enviar_telegram(
-            f"🧹 <b>Auditoría y Normalización Cloud Completada</b>\n"
-            f"⏱️ <b>Duración:</b> {duracion_min} min | <b>Filas auditadas:</b> {total_auditadas:,}\n"
-            f"🏷️ <b>Marcas:</b> {total_marcas_0tok:,} por diccionario | {total_marcas_rescatadas:,} rescatadas del nombre (+{nuevas_reglas_marca} reglas)\n"
-            f"🗂️ <b>Categorías:</b> {total_cats_0tok:,} por plantilla (0 tokens) | {total_cats_gemini:,} por Gemini (+{nuevas_reglas_cat} reglas)\n"
-            f"🧠 <b>Gemini:</b> {st_gem['llamadas']} llamadas | In: {st_gem['tokens_in']:,} / Out: {st_gem['tokens_out']:,} tokens"
-            f"{parches_txt}"
+            "🧹 <b>Auditoría y Normalización Cloud completada</b>\n"
+            f"⏱️ <b>Duración:</b> {duration_min} min | "
+            f"<b>Auditados:</b> {total_auditadas:,} | <b>En revisión:</b> {total_revision:,}\n"
+            f"🏷️ <b>Marcas:</b> {total_marcas_0tok:,} por maestro | "
+            f"{total_marcas_gemini:,} validadas por Gemini | "
+            f"{total_marcas_rescatadas:,} extraídas con evidencia | "
+            f"{propuestas_marcas:,} propuestas\n"
+            f"🗂️ <b>Categorías:</b> {total_cats_0tok:,} por maestro | "
+            f"{total_cats_gemini:,} validadas por Gemini | {propuestas_cats:,} propuestas\n"
+            f"🧠 <b>Gemini:</b> {gemini_stats['llamadas']} llamadas | "
+            f"In: {gemini_stats['tokens_in']:,} / Out: {gemini_stats['tokens_out']:,} tokens"
+            f"{suggestions}"
         )
 
 
 if __name__ == "__main__":
-    for intento in range(2):
-        try:
-            ejecutar_auditoria_cloud()
-            break
-        except Exception as exc:
-            print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
-            if intento == 0:
-                ok, detalle = intentar_autoreparacion(exc)
-                print(f"[AUTOREPAIR] {detalle}", flush=True)
-                if ok:
-                    continue
-            raise
+    try:
+        ejecutar_auditoria_cloud()
+    except Exception as exc:
+        print(f"[ERROR CRÍTICO] {type(exc).__name__}: {exc}", flush=True)
+        ok, detail = intentar_autoreparacion(exc)
+        print(f"[AUTOREPAIR - PROPUESTA, NO APLICADA] {detail}", flush=True)
+        raise
