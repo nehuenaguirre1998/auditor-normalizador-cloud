@@ -161,6 +161,9 @@ if __name__ == "__main__":
         ejecutar_auditoria_cloud()
     except Exception as exc:
         print(f"[ERROR CRÍTICO] {type(exc).__name__}: {exc}", flush=True)
-        ok, detail = intentar_autoreparacion(exc)
-        print(f"[AUTOREPAIR - PROPUESTA, NO APLICADA] {detail}", flush=True)
+        if isinstance(exc, RuntimeError) and "Aplique supabase/migrations/20261215_auditoria_queue_v2.sql" in str(exc):
+            print("[CONFIGURACIÓN REQUERIDA] La cola atómica todavía no está instalada; no se solicitará un parche de IA.", flush=True)
+        else:
+            _applied, detail = intentar_autoreparacion(exc)
+            print(f"[AUTOREPAIR - PROPUESTA, NO APLICADA] {detail}", flush=True)
         raise
