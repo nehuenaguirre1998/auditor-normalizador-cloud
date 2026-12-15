@@ -3,7 +3,7 @@ import json
 import re
 import socket
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 from urllib.parse import urljoin, urlsplit
 
 import requests
@@ -25,7 +25,7 @@ _MAX_HTML_BYTES = 1_000_000
 
 class VeredictoBucketCat(BaseModel):
     id: int
-    accion: str
+    accion: Literal["MAPEAR_BLOQUE", "AUDITAR_FILA_POR_FILA"]
     norm_cat1: str = ""
     norm_cat2: str = ""
     confianza: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -65,6 +65,8 @@ def construir_diccionarios_categorias(
 ]:
     exacto_candidatos: Dict[Tuple[str, str, str], Optional[Tuple[str, str]]] = {}
     fuzzy_candidatos: Dict[Tuple[str, str, str], Optional[Tuple[str, str]]] = {}
+    exacto_prefijo: Dict[Tuple[str, str], Optional[Tuple[str, str]]] = {}
+    fuzzy_prefijo: Dict[Tuple[str, str], Optional[Tuple[str, str]]] = {}
     arbol: Dict[str, set] = {r: set() for r in RUBROS_MAESTROS}
 
     for regla in reglas_maestro:
@@ -91,8 +93,27 @@ def construir_diccionarios_categorias(
         elif fuzzy_candidatos[fuzzy_key] != normalized:
             fuzzy_candidatos[fuzzy_key] = None
 
+        prefix_exact_key = (rc1, rc2)
+        prefix_fuzzy_key = (slug_texto(rc1), slug_texto(rc2))
+        if prefix_exact_key not in exacto_prefijo:
+            exacto_prefijo[prefix_exact_key] = normalized
+        elif exacto_prefijo[prefix_exact_key] != normalized:
+            exacto_prefijo[prefix_exact_key] = None
+        if prefix_fuzzy_key not in fuzzy_prefijo:
+            fuzzy_prefijo[prefix_fuzzy_key] = normalized
+        elif fuzzy_prefijo[prefix_fuzzy_key] != normalized:
+            fuzzy_prefijo[prefix_fuzzy_key] = None
+
     exacto = {key: value for key, value in exacto_candidatos.items() if value is not None}
     fuzzy = {key: value for key, value in fuzzy_candidatos.items() if value is not None}
+    # Si el producto no provee raw_cat3, usar raw_cat1/raw_cat2 solo cuando
+    # todas las variantes de raw_cat3 llevan al mismo par normalizado.
+    for key, value in exacto_prefijo.items():
+        if value is not None:
+            exacto.setdefault((key[0], key[1], ""), value)
+    for key, value in fuzzy_prefijo.items():
+        if value is not None:
+            fuzzy.setdefault((key[0], key[1], ""), value)
     arbol_ordenado = {key: sorted(values, key=slug_texto) for key, values in arbol.items()}
     return exacto, fuzzy, arbol_ordenado
 
@@ -297,9 +318,18 @@ def normalizar_categorias_lote(
         )
         raw, _ = consultar_gemini(prompt, schema_cls=PlanBucketsCat)
         plan = PlanBucketsCat.model_validate_json(raw)
+        counts: Dict[int, int] = defaultdict(int)
+        for verdict in plan.veredictos:
+            counts[verdict.id] += 1
+        duplicate_ids = {group_id for group_id, count in counts.items() if count > 1}
         seen = set()
         for verdict in plan.veredictos:
-            if verdict.id < 0 or verdict.id >= len(lote) or verdict.id in seen:
+            if (
+                verdict.id < 0
+                or verdict.id >= len(lote)
+                or verdict.id in seen
+                or verdict.id in duplicate_ids
+            ):
                 continue
             seen.add(verdict.id)
             (raw1, raw2, raw3), items = lote[verdict.id]
