@@ -197,9 +197,97 @@ Gemini puede devolver un archivo Python completo. El control visible comprueba q
 
 **Recomendación:** no desplegar código generado directamente. Guardar propuestas versionadas, revisar un diff, ejecutar pruebas de contrato e integración en un entorno aislado y exigir aprobación antes de promoverlo.
 
+#### AUD-08 — La caché de Gemini no incluye el esquema de respuesta
+
+**Archivo:** `core/gemini_client.py`.
+
+La caché se indexa por el hash del prompt (o por `clave_cache` si se pasa), pero no incorpora `schema_cls`, la versión del prompt ni la configuración de generación. Si se reutiliza el mismo prompt para dos contratos JSON distintos, la segunda llamada puede recibir una respuesta almacenada que no corresponde a su esquema.
+
+**Recomendación:** construir la clave con prompt, esquema JSON normalizado, modelo/configuración y versión de plantilla. Añadir una prueba que consulte el mismo prompt con dos esquemas diferentes.
+
+#### AUD-09 — El timeout del Future no garantiza un corte inmediato de la llamada
+
+**Archivo:** `core/gemini_client.py`.
+
+La llamada se ejecuta dentro de un `ThreadPoolExecutor` usado como context manager. Si `fut.result(timeout=...)` lanza timeout, al salir del bloque el executor espera a que termine el worker (`shutdown(wait=True)` implícito). Por eso el timeout del Future no cancela la solicitud ni garantiza que la función vuelva inmediatamente. El SDK también tiene un timeout HTTP configurado, pero las dos capas deben tener un contrato claro.
+
+**Recomendación:** evitar el executor anidado si el SDK ya gestiona el timeout; o usar cancelación/aislamiento real y medir el tiempo total de la llamada, incluyendo cierre y reintentos.
+
+#### AUD-10 — La lectura de URLs de productos puede permitir SSRF
+
+**Archivo:** `auditor/normalizador_categorias.py`.
+
+`_extraer_breadcrumb_url` ejecuta `requests.get(url)` sobre una URL que proviene de los datos de productos. Solo comprueba que empiece con `http`; no restringe hosts privados, loopback, link-local, destinos internos ni redirecciones. Una URL manipulada podría hacer que el runner consulte servicios internos o endpoints de metadatos.
+
+**Recomendación:** validar URL y DNS antes de conectar, permitir solo HTTP/HTTPS y hosts públicos esperados, bloquear IP privadas/loopback/link-local/reservadas, volver a validar cada redirect y limitar tamaño/tipo de respuesta. Preferir extraer breadcrumbs en el scraper con una política de red controlada.
+
+#### AUD-11 — Datos scrapeados y código fuente se introducen en prompts sin una frontera de confianza fuerte
+
+**Archivos:** módulos de normalización y evolución de memoria.
+
+Nombres, categorías, breadcrumbs, URLs y código de scraper se concatenan dentro de prompts. Estos valores son datos externos no confiables y pueden incluir instrucciones deliberadas (prompt injection). Esto puede inducir clasificaciones incorrectas o código generado inseguro. La compilación posterior solo comprueba sintaxis, no seguridad ni comportamiento.
+
+**Recomendación:** delimitar datos como contenido no confiable, instruir al modelo para no seguir instrucciones incrustadas, preferir extracción estructurada a texto libre y tratar toda salida como propuesta. No ejecutar ni desplegar código generado sin revisión, pruebas aisladas y aprobación.
+
+#### AUD-12 — El fallback de categorías puede contaminar el catálogo
+
+**Archivo:** `auditor/normalizador_categorias.py` y `main_auditor.py`.
+
+Cuando Gemini no devuelve un EAN válido o una clasificación aceptable, el normalizador asigna `("Almacén", "Varios")`. Luego `main_auditor.py` vuelve a utilizar ese par como valor por defecto y envía la fila a la RPC de auditoría. Esto transforma un error de IA o una respuesta incompleta en una clasificación aparentemente válida.
+
+**Recomendación:** no marcar la fila como auditada si la clasificación no supera las validaciones. Guardarla en estado pendiente/revisión, conservar el error y reintentar con límites. No usar un rubro real como fallback técnico.
+
+#### AUD-13 — Se ignora raw_cat3 al resolver reglas de categorías
+
+**Archivo:** `auditor/normalizador_categorias.py`.
+
+La tabla almacena y consulta `raw_cat3`, pero los diccionarios `exacto` y `fuzzy` se indexan solamente por `(raw_cat1, raw_cat2)`. Dos reglas con los mismos niveles 1 y 2 y distinto nivel 3 pueden colisionar o resolverse con la primera coincidencia, perdiendo una dimensión que existe en el maestro.
+
+**Recomendación:** usar una clave jerárquica que incluya los tres niveles y definir explícitamente cómo se compara cuando un producto no trae `raw_cat3`. Añadir pruebas para colisiones.
+
+#### AUD-14 — La función que detecta categorías basura tiene una condición redundante
+
+**Archivo:** `auditor/normalizador_categorias.py`.
+
+La expresión actual equivale a comprobar solamente si `cat1` está en `CATEGORIAS_BASURA`. Si `cat1` es válido pero `cat2` es `Otros`, `Varios`, `General` u otro valor de esa lista, no se detecta por esta función.
+
+**Recomendación:** definir con precisión las reglas para cada nivel y corregir la condición. Probar explícitamente los casos en que solo cat1, solo cat2 o ambos son basura.
+
+#### AUD-15 — Una respuesta incompleta de Gemini puede dejar marcas crudas sin normalizar
+
+**Archivo:** `auditor/saneador_marcas.py`.
+
+Si Gemini omite un grupo en la respuesta, el código asigna la marca original `raw_m` a sus productos. Esa marca se envía luego como `marca_norm`, aunque no haya sido validada ni normalizada.
+
+**Recomendación:** tratar IDs ausentes, duplicados o inválidos como errores de clasificación. No convertir automáticamente la marca de origen en marca normalizada. Mantenerla en revisión o aplicar una regla maestra confiable.
+
+#### AUD-16 — Las decisiones de IA se convierten directamente en reglas maestras
+
+**Archivos:** `auditor/normalizador_categorias.py`, `auditor/saneador_marcas.py` y `core/supabase_dual.py`.
+
+Las marcas validadas por Gemini pueden guardarse como `accion = VALIDA`; los mapeos de categorías generados por lotes se guardan con `estado = mapeado`. En categorías se valida que el rubro pertenezca a la lista y que la subcategoría no esté vacía, pero no que pertenezca al árbol aprobado ni que exista evidencia suficiente. No hay score de confianza ni aprobación humana.
+
+**Recomendación:** separar propuesta de regla y regla aprobada. Guardar fuente, modelo, prompt/versionado, evidencia, confianza, fecha y estado. Solo promover automáticamente resultados de alta confianza y con validaciones deterministas; poner los demás en una cola de revisión.
+
+#### AUD-17 — La extracción de marca usa una URL como texto, no evidencia de la página
+
+**Archivo:** `auditor/saneador_marcas.py`.
+
+En la etapa individual, Gemini recibe el nombre, la marca errónea y una URL truncada como cadena. En este módulo no se descarga el contenido de esa página. En cambio, el normalizador de categorías sí intenta recuperar título y breadcrumbs mediante HTTP.
+
+**Recomendación:** extraer marca desde JSON-LD, meta tags y atributos estructurados en el scraper o descargar la página de forma controlada. Enviar al modelo evidencia concreta, no pedirle inferir una marca a partir de una URL incompleta.
+
+#### AUD-18 — El código de scraper generado por IA se almacena con controles insuficientes
+
+**Archivo:** `auditor/evolucion_memoria.py`.
+
+Gemini puede devolver un archivo Python completo. El control visible comprueba que compile y que contenga `def extraer_producto` y `--db`; después lo guarda en `scrapers_codigo`. Compilar no demuestra que el scraper sea correcto, seguro ni compatible. La instrucción del prompt de conservar ciertos patrones no se verifica completamente en código.
+
+**Recomendación:** no desplegar código generado directamente. Guardar propuestas versionadas, revisar un diff, ejecutar pruebas de contrato e integración en un entorno aislado y exigir aprobación antes de promoverlo.
+
 ### Prioridad media
 
-#### AUD-08 — La autoreparación local no persiste el cambio Python en Git
+#### AUD-19 — La autoreparación local no persiste el cambio Python en Git
 
 **Archivo:** \`core/autoreparador.py\` y \`.github/workflows/auditor_cloud.yml\`.
 
@@ -207,7 +295,7 @@ El autoreparador modifica el archivo Python dentro del runner y puede reintentar
 
 **Recomendación:** convertir la autoreparación en una propuesta de cambio (branch/PR) con pruebas y revisión. No informar que una reparación quedó instalada de forma permanente si el cambio no se guardó.
 
-#### AUD-09 — Riesgo de ejecuciones concurrentes sobre la misma cola
+#### AUD-20 — Riesgo de ejecuciones concurrentes sobre la misma cola
 
 **Archivos:** workflow y \`core/supabase_dual.py\`.
 
@@ -215,7 +303,7 @@ El workflow se programa cada 25 minutos, pero no declara un grupo \`concurrency\
 
 **Recomendación:** agregar serialización en GitHub Actions y, principalmente, un mecanismo de claim/lease atómico en Supabase con estado, vencimiento y recuperación de trabajos abandonados. La protección debe existir en la base, no solamente en el workflow.
 
-#### AUD-10 — Los mapas usan EAN como identificador único
+#### AUD-21 — Los mapas usan EAN como identificador único
 
 **Archivos:** \`auditor/saneador_marcas.py\`, \`auditor/normalizador_categorias.py\` y \`main_auditor.py\`.
 
@@ -223,7 +311,7 @@ Los resultados intermedios y el payload se indexan por EAN, sin incluir un ID de
 
 **Recomendación:** usar el ID primario de la fila de Supabase de extremo a extremo. Si el modelo de datos realmente garantiza EAN único, documentar y probar esa restricción; no asumirla desde el código.
 
-#### AUD-11 — Existe un validador GS1/EAN que no se usa
+#### AUD-22 — Existe un validador GS1/EAN que no se usa
 
 **Archivo:** \`auditor/extractor_unidad.py\`.
 
@@ -231,7 +319,7 @@ La función \`validar_ean_gs1\` está implementada, pero no se importa ni se inv
 
 **Recomendación:** conectar una validación compatible con los formatos admitidos por el negocio, o eliminar el código muerto y dejar documentada la validación que realmente realiza el sistema de origen.
 
-#### AUD-12 — El contador de guardados puede sobreestimar resultados
+#### AUD-23 — El contador de guardados puede sobreestimar resultados
 
 **Archivo:** \`core/supabase_dual.py\`.
 
@@ -239,13 +327,13 @@ Cuando la RPC no devuelve un entero en \`resp.data\`, el código suma la cantida
 
 **Recomendación:** hacer que la RPC devuelva un resultado estructurado con procesadas, actualizadas, rechazadas y errores; validar ese contrato y comprobar los resultados.
 
-#### AUD-13 — Falta una suite de pruebas y CI de calidad
+#### AUD-24 — Falta una suite de pruebas y CI de calidad
 
 No se encontró una suite de tests ni un workflow separado que ejecute pruebas en cada push o pull request. El workflow visible es operativo: instala dependencias y corre el proceso programado/manual.
 
 **Recomendación:** agregar pruebas unitarias para reglas de marcas/categorías, regex de unidades, validación EAN, respuestas incompletas de Gemini y contratos de la RPC. Ejecutar lint, type checks y tests antes de desplegar.
 
-#### AUD-14 — Hay bytecode Python versionado y dependencias abiertas
+#### AUD-25 — Hay bytecode Python versionado y dependencias abiertas
 
 El árbol incluye carpetas \`__pycache__\` y archivos \`.pyc\`, incluso bytecode de Python 3.14, mientras que Actions ejecuta Python 3.11. Además, \`requirements.txt\` usa rangos abiertos como \`>=\`, por lo que dos corridas pueden instalar versiones distintas.
 
