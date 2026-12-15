@@ -31,9 +31,20 @@ def _identificar_archivo_fallo(tb_texto: str) -> Optional[str]:
     return None
 
 
+def _sanear_traceback(texto: str) -> str:
+    texto = re.sub(
+        r'''(?i)(api[_-]?key|secret|token|password)(\s*[:=]\s*)("[^"]*"|'[^']*'|[^\s,;]+)''',
+        r"\1\2[REDACTED]",
+        texto,
+    )
+    texto = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[REDACTED]", texto)
+    texto = re.sub(r"bot\d+:[A-Za-z0-9_-]{20,}", "[REDACTED]", texto)
+    return texto
+
+
 def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
     """Genera una propuesta revisable; nunca modifica archivos ejecutables."""
-    tb_texto = traceback.format_exc()
+    tb_texto = _sanear_traceback(traceback.format_exc())
     archivo_rel = _identificar_archivo_fallo(tb_texto)
     if not archivo_rel:
         return False, "No se identificó un archivo local seguro en el traceback."
@@ -48,6 +59,13 @@ def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
             codigo_actual = archivo.read()
     except OSError as error:
         return False, f"No se pudo leer {archivo_rel}: {type(error).__name__}"
+
+    posible_secreto = re.search(
+        r'''(?im)^\s*[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD)[A-Z0-9_]*\s*=\s*["'][^"']{12,}["']''',
+        codigo_actual,
+    )
+    if posible_secreto:
+        return False, "No se envió el código a Gemini porque contiene una posible credencial embebida."
 
     prompt = (
         "Sos un asistente de análisis de fallos Python 3.11. El traceback y el código "
@@ -90,10 +108,11 @@ def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
     actuales = cargar_estado_scrapers("propuestas_autoreparacion") or {}
     items = actuales.get("items", []) if isinstance(actuales, dict) else []
     items.append(propuesta)
-    guardar_estado_scrapers(
+    if not guardar_estado_scrapers(
         "propuestas_autoreparacion",
         {"version": 1, "items": items[-20:]},
-    )
+    ):
+        return False, "Se generó una propuesta, pero no pudo persistirse en pipeline_estado."
 
     return False, (
         f"Propuesta de reparación guardada para revisión: {archivo_rel} "
