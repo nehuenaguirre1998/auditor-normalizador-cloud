@@ -257,3 +257,38 @@ def test_cache_gemini_distingue_esquemas_de_respuesta(monkeypatch):
     assert cached == "SchemaA"
     assert calls == ["SchemaA", "SchemaB"]
     gemini_client._CACHE.clear()
+
+
+def test_categoria_sin_raw_cat3_solo_usa_prefijo_si_la_regla_es_univoca():
+    rules = [{
+        "raw_cat1": "Catalogo",
+        "raw_cat2": "Bebidas",
+        "raw_cat3": "Sin alcohol",
+        "norm_cat1": "Bebidas",
+        "norm_cat2": "Gaseosas",
+    }]
+    exact, fuzzy, _tree = categorias.construir_diccionarios_categorias(rules)
+    assert exact[("Catalogo", "Bebidas", "")] == ("Bebidas", "Gaseosas")
+    assert fuzzy[("catalogo", "bebidas", "")] == ("Bebidas", "Gaseosas")
+
+
+def test_categoria_sin_raw_cat3_no_colapsa_ramas_distintas():
+    rules = [
+        {
+            "raw_cat1": "Catalogo",
+            "raw_cat2": "Bebidas",
+            "raw_cat3": "Sin alcohol",
+            "norm_cat1": "Bebidas",
+            "norm_cat2": "Gaseosas",
+        },
+        {
+            "raw_cat1": "Catalogo",
+            "raw_cat2": "Bebidas",
+            "raw_cat3": "Con alcohol",
+            "norm_cat1": "Bebidas",
+            "norm_cat2": "Cervezas",
+        },
+    ]
+    exact, fuzzy, _tree = categorias.construir_diccionarios_categorias(rules)
+    assert ("Catalogo", "Bebidas", "") not in exact
+    assert ("catalogo", "bebidas", "") not in fuzzy
