@@ -34,7 +34,7 @@ def _es_marca_ruido_obvio(raw_marca: str) -> bool:
     marca = slug_texto(raw_marca)
     if marca in {slug_texto(x) for x in MARCAS_BASURA_OBVIAS} or len(marca) <= 1:
         return True
-    return bool(re.fullmatch(r"[\\d.,/\\-xX\\s]+", marca))
+    return bool(marca) and all(ch.isdigit() or ch in ".,/-xX " for ch in marca)
 
 
 def _ean_duplicados(filas: List[Dict[str, Any]]) -> set:
