@@ -559,7 +559,6 @@
   "total_exitos": 224,
   "anti_patrones": {
     "GENERAL": [
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el nombre del producto.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre del producto.",
       "Prohibido inferir marca desde el nombre del producto; solo extraer de campos estructurados (JSON-LD/meta/atributos) o devolver None.",
       "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
@@ -573,7 +572,8 @@
       "Prohibir inferencia de marca desde el primer token del nombre; validar marca exclusivamente mediante JSON-LD o metadatos estructurados.",
       "No extraer marcas heurísticamente del nombre ni usar valores por defecto falsos; dejar en None si no hay marca real.",
       "Prohibido extraer la marca usando el primer token del nombre del producto o el nombre del sitio web; debe ser estrictamente extraida de metadatos estructurados o atributos específicos reales.",
-      "Prohibido extraer la marca infiriéndola del nombre o aplicando valores por defecto arbitrarios; si no existe una marca real explícita en JSON-LD, metaetiquetas o atributos oficiales, la marca debe ser estrictamente None."
+      "Prohibido extraer la marca infiriéndola del nombre o aplicando valores por defecto arbitrarios; si no existe una marca real explícita en JSON-LD, metaetiquetas o atributos oficiales, la marca debe ser estrictamente None.",
+      "Prohibido extraer la marca usando nombre.split()[0] o palabras genéricas como Gaseosa/Pack/Oferta; si no hay marca real en JSON-LD/meta/atributos, retornar None."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -664,8 +664,19 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T09:03:30.026339+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T09:08:36.329723+00:00",
   "reglas_evolutivas_globales": [
+    "Los generadores de código deben verificar que las estructuras try/except y bucles estén completamente cerrados y balanceados antes de finalizar el stream.",
+    "Se ha fortalecido la lógica de extracción de marcas en scrapers basados en WooCommerce para parsear el meta og:title o el nombre de la tienda cuando el JSON-LD no posee el campo brand plano.",
+    "Mejorar la robustez del parser en scrapers individuales asegura una tasa de éxito del 100% en las pruebas de extracción de 10 productos sin comprometer la estabilidad del sistema general.",
+    "Se ha robustecido la función de extracción para que examine explícitamente los campos de código de barras (gtin) antes de recurrir al sku, evitando confusiones con códigos internos de tienda.",
+    "Se robusteció el parser para revisar primero los atributos específicos de GTIN en JSON-LD y metadatos antes de buscar patrones numéricos genéricos en el HTML que puedan coincidir con SKUs cortos.",
+    "El sistema ha perfeccionado su lógica de prioridad en la extracción de identificadores únicos, blindando el scraper frente a confusiones entre códigos internos de tienda y códigos de barras GS1 oficiales.",
+    "La robustez ante estructuras de WooCommerce requiere validar estrictamente las rutas de migas de pan (breadcrumbs) para ignorar contenedores de tienda genéricos.",
+    "Se optimiza el generador de código para scrapers no-VTEX garantizando la integridad sintáctica en bloques principales y de control de flujo.",
+    "La robustez de los scrapers generados se garantiza cerrando correctamente la estructura del archivo Python y asegurando que las funciones de extracción y recorrido de colas no queden truncadas.",
+    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
+    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     "Mejorar la resiliencia del generador ante tiendas WooCommerce que omiten etiquetas de marca explícitas, extrayéndola del título del producto o permitiendo inferencias seguras manteniendo la restricción de calidad.",
     "La robustez ante fallos en sitios WordPress/WooCommerce mejora drásticamente al ampliar la cobertura de selectores CSS específicos para atributos de marcas de WooCommerce y asegurar la validación estricta de campos obligatorios.",
     "Los scrapers de WooCommerce requieren mayor resiliencia ante la ausencia de códigos EAN explícitos en HTML, priorizando el guardado del catálogo base sobre la exclusión estricta por falta de identificador de barras.",
@@ -679,19 +690,6 @@
     "La robustez del parser aumenta considerablemente al añadir selectores específicos por plataforma CMS detectada en la radiografía inicial.",
     "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado.",
     "El sistema autónomo escaló correctamente al guardián e intentó múltiples correcciones, evidenciando la necesidad de robustecer las instrucciones base del sintetizador para plataformas Magento.",
-    "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis.",
-    "Se mantiene la robustez del crawler respetando las estructuras de colas con appendleft y append, garantizando la compatibilidad con el pipeline central y el cumplimiento de las restricciones de EAN y marcas.",
-    "La robustez ante sitios web personalizados requiere múltiples alternativas de extracción de nombre y marca, evitando depender exclusivamente de una sola clase CSS que pueda variar entre secciones.",
-    "Los generadores de código deben verificar que las estructuras try/except y bucles estén completamente cerrados y balanceados antes de finalizar el stream.",
-    "Se ha fortalecido la lógica de extracción de marcas en scrapers basados en WooCommerce para parsear el meta og:title o el nombre de la tienda cuando el JSON-LD no posee el campo brand plano.",
-    "Mejorar la robustez del parser en scrapers individuales asegura una tasa de éxito del 100% en las pruebas de extracción de 10 productos sin comprometer la estabilidad del sistema general.",
-    "Se ha robustecido la función de extracción para que examine explícitamente los campos de código de barras (gtin) antes de recurrir al sku, evitando confusiones con códigos internos de tienda.",
-    "Se robusteció el parser para revisar primero los atributos específicos de GTIN en JSON-LD y metadatos antes de buscar patrones numéricos genéricos en el HTML que puedan coincidir con SKUs cortos.",
-    "El sistema ha perfeccionado su lógica de prioridad en la extracción de identificadores únicos, blindando el scraper frente a confusiones entre códigos internos de tienda y códigos de barras GS1 oficiales.",
-    "La robustez ante estructuras de WooCommerce requiere validar estrictamente las rutas de migas de pan (breadcrumbs) para ignorar contenedores de tienda genéricos.",
-    "Se optimiza el generador de código para scrapers no-VTEX garantizando la integridad sintáctica en bloques principales y de control de flujo.",
-    "La robustez de los scrapers generados se garantiza cerrando correctamente la estructura del archivo Python y asegurando que las funciones de extracción y recorrido de colas no queden truncadas.",
-    "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
-    "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2."
+    "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis."
   ]
 }
