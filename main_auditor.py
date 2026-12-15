@@ -98,8 +98,11 @@ def ejecutar_auditoria_cloud() -> None:
         parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
         scrapers_parcheados.extend(parches)
 
-        if res_c["reglas_guardadas"] > 0:
-            reglas_cat_maestro = cargar_plantillas_categorias_maestro()
+        if res_c.get("reglas_guardadas", 0) > 0:
+            try:
+                reglas_cat_maestro = cargar_plantillas_categorias_maestro()
+            except Exception as e:
+                print(f"[AVISO] Error recargando plantillas: {e}", flush=True)
 
         print(
             f"  -> Guardados: {guardados} | Marcas (0-tok: {res_m['0_tokens']}, rescatadas: {res_m['rescatadas_nombre']}) | "
