@@ -271,7 +271,8 @@ def marcar_productos_revision(filas: List[Dict[str, Any]]) -> int:
 def guardar_propuesta_scraper(
     archivo: str, tienda: str, codigo: str, diagnostico: str, regla: str
 ) -> bool:
-    identity = {"archivo": archivo, "tienda": tienda}
+    codigo_hash = hashlib.sha256(codigo.encode("utf-8")).hexdigest()
+    identity = {"archivo": archivo, "tienda": tienda, "codigo_sha256": codigo_hash}
     digest = hashlib.sha256(
         json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
