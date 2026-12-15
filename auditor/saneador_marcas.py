@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Literal, Tuple
 from pydantic import BaseModel, Field
 
 from auditor.extractor_unidad import slug_texto
-from core.config import MARCAS_BASURA_OBVIAS
+from core.config import AUTO_APLICAR_RESULTADOS_IA, MARCAS_BASURA_OBVIAS
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import guardar_propuestas_normalizacion
 
@@ -136,7 +136,7 @@ def auditar_y_normalizar_marcas(
                     "evidencia": [str(x.get("nombre") or "")[:140] for x in items[:3]],
                     "motivo": "Marca propuesta por Gemini; requiere aprobación antes de ingresar al diccionario maestro.",
                 })
-                if veredicto.confidence >= MIN_AI_CONFIDENCE:
+                if veredicto.confidence >= MIN_AI_CONFIDENCE and AUTO_APLICAR_RESULTADOS_IA:
                     for item in items:
                         mapa_ean_marca[str(item["ean"]).strip()] = canon
                         resumen["gemini_grupos"] += 1
@@ -201,7 +201,7 @@ def auditar_y_normalizar_marcas(
                     "evidencia": str(item.get("nombre") or "")[:180],
                     "motivo": "Marca extraída por Gemini; requiere aprobación antes de ingresar al diccionario maestro.",
                 })
-            if confianza < MIN_AI_CONFIDENCE:
+            if confianza < MIN_AI_CONFIDENCE or not AUTO_APLICAR_RESULTADOS_IA:
                 resumen["sin_clasificar"] += 1
                 continue
             mapa_ean_marca[ean] = marca
