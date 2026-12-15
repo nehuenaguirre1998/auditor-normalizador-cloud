@@ -73,7 +73,7 @@ jobs:
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          branch: autorepair/${ github.run_id }}
+          branch: autorepair/${{ github.run_id }}
           delete-branch: true
           title: "Propuesta de autoreparación validada"
           commit-message: "Proponer autoreparación generada y validada"
