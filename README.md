@@ -197,6 +197,8 @@ Gemini puede devolver un archivo Python completo. El control visible comprueba q
 
 **Recomendación:** no desplegar código generado directamente. Guardar propuestas versionadas, revisar un diff, ejecutar pruebas de contrato e integración en un entorno aislado y exigir aprobación antes de promoverlo.
 
+### Hallazgos adicionales: IA, seguridad y ejecución
+
 #### AUD-08 — La caché de Gemini no incluye el esquema de respuesta
 
 **Archivo:** `core/gemini_client.py`.
@@ -284,8 +286,6 @@ En la etapa individual, Gemini recibe el nombre, la marca errónea y una URL tru
 Gemini puede devolver un archivo Python completo. El control visible comprueba que compile y que contenga `def extraer_producto` y `--db`; después lo guarda en `scrapers_codigo`. Compilar no demuestra que el scraper sea correcto, seguro ni compatible. La instrucción del prompt de conservar ciertos patrones no se verifica completamente en código.
 
 **Recomendación:** no desplegar código generado directamente. Guardar propuestas versionadas, revisar un diff, ejecutar pruebas de contrato e integración en un entorno aislado y exigir aprobación antes de promoverlo.
-
-### Prioridad media
 
 ### Prioridad media
 
