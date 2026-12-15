@@ -110,7 +110,8 @@ def consultar_gemini(
                     msg = str(err)
                     if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
                         with _LOCK:
-                            _COOLDOWN[key] = time.monotonic() + 65.0
+                            _COOLDOWN[key] = time.monotonic() + 3600.0
+                        print(f"[CRITICO] Cuota agotada para key {key}, pausando 1h", flush=True)
                         break
                     if "503" in msg or "UNAVAILABLE" in msg:
                         if r + 1 < reintentos:
