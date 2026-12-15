@@ -40,7 +40,8 @@ class PlanMarcasIndividuales(BaseModel):
 
 
 def _producto_key(fila: Dict[str, Any]) -> str:
-    value = str(fila.get("id") or "").strip()
+    raw_value = fila.get("id")
+    value = "" if raw_value is None else str(raw_value).strip()
     if not value:
         raise ValueError("Cada producto debe incluir un id estable de Supabase.")
     return value
