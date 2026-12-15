@@ -9,8 +9,8 @@
     "price": 7,
     "title": 8,
     "product": 8,
-    "category": 17,
-    "categoria": 17
+    "category": 20,
+    "categoria": 20
   },
   "keywords_nodos": {
     "ean": 15,
@@ -29,10 +29,10 @@
   "aprendizaje_fallos": {
     "GENERAL": {
       "OTHER": 4,
-      "STAGNATION": 3,
-      "ZERO_SAVED": 10,
-      "ultima_vez": "2026-12-15T20:48:53.325803+00:00",
-      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (74 visitadas, 0s)"
+      "STAGNATION": 4,
+      "ZERO_SAVED": 14,
+      "ultima_vez": "2026-12-15T21:18:18.400658+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (89 visitadas, 4s)"
     },
     "Shopify": {
       "SQLITE": 4,
@@ -49,32 +49,32 @@
     },
     "Tienda Nube": {
       "OTHER": 2,
-      "SQLITE": 12,
-      "ultima_vez": "2026-12-15T20:46:50.793589+00:00",
-      "BAD_CATEGORY": 1,
+      "SQLITE": 13,
+      "ultima_vez": "2026-12-15T21:16:52.393420+00:00",
+      "BAD_CATEGORY": 6,
       "EAN_NOT_FOUND": 3,
       "MISSING_BRAND": 1,
-      "ultimo_detalle": "Solo 2/10 válidos (rc=0, timeout=False). SQLite: 2 filas (2 válidas)."
+      "ultimo_detalle": "Solo 9/10 válidos (rc=-9, timeout=True). SQLite: 9 filas (9 válidas)."
     },
     "WooCommerce": {
-      "OTHER": 7,
-      "SQLITE": 4,
+      "OTHER": 9,
+      "SQLITE": 9,
       "SYNTAX": 2,
-      "ultima_vez": "2026-12-15T20:54:10.193500+00:00",
-      "BAD_CATEGORY": 4,
+      "ultima_vez": "2026-12-15T21:11:12.004165+00:00",
+      "BAD_CATEGORY": 5,
       "MISSING_BRAND": 8,
       "PRIORITY_QUEUE": 5,
-      "ultimo_detalle": "Error de sintaxis en código generado: SyntaxError en código generado (línea 116): cannot use assignment expressions with expression. No uses ':=' ni asignaciones encadenadas."
+      "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     },
     "A medida / Otro": {
-      "OTHER": 7,
+      "OTHER": 8,
       "SQLITE": 8,
-      "ultima_vez": "2026-12-15T20:53:41.039631+00:00",
-      "BAD_CATEGORY": 3,
+      "ultima_vez": "2026-12-15T21:19:16.358641+00:00",
+      "BAD_CATEGORY": 4,
       "EAN_NOT_FOUND": 2,
       "MISSING_BRAND": 1,
       "PRIORITY_QUEUE": 2,
-      "ultimo_detalle": "Categoría basura en url_muestra_1 (General)."
+      "ultimo_detalle": "Solo 9/10 válidos (rc=0, timeout=False). SQLite: 10 filas (9 válidas). Rechazadas por campo vacío/inválido: {'cat1': 1, 'cat2': 1}."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -84,14 +84,14 @@
       "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     }
   },
-  "corridas_analizadas": 252,
+  "corridas_analizadas": 255,
   "keywords_breadcrumbs": {
     "path": 7,
-    "ruta": 17,
-    "migas": 18,
-    "category": 16,
-    "categoria": 16,
-    "breadcrumb": 19
+    "ruta": 20,
+    "migas": 20,
+    "category": 20,
+    "categoria": 20,
+    "breadcrumb": 20
   },
   "params_basura_globales": [
     "utm_source",
@@ -146,7 +146,8 @@
     "entry_pat",
     "width",
     "format",
-    "quality"
+    "quality",
+    "quantity"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
@@ -161,14 +162,14 @@
       "BREADCRUMBS": 1
     },
     "Tienda Nube": {
+      "JSON-LD": 6,
+      "META_TAGS": 6,
+      "BREADCRUMBS": 6
+    },
+    "WooCommerce": {
       "JSON-LD": 5,
       "META_TAGS": 5,
       "BREADCRUMBS": 5
-    },
-    "WooCommerce": {
-      "JSON-LD": 3,
-      "META_TAGS": 3,
-      "BREADCRUMBS": 3
     },
     "A medida / Otro": {
       "JSON-LD": 4,
