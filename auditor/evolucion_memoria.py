@@ -10,7 +10,6 @@ from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import (
     cargar_estado_scrapers,
-    guardar_codigo_scraper_cloud,
     guardar_estado_scrapers,
     obtener_codigo_scraper_cloud,
 )
@@ -117,11 +116,29 @@ def registrar_aprendizaje_y_parchear_scrapers(
                 anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
 
             if parche.requiere_parche and parche.codigo_completo_corregido.strip():
+                # La IA solo propone cambios. Nunca se sobreescribe el scraper de
+                # producción desde el worker; la propuesta debe pasar revisión,
+                # pruebas de contrato y aprobación antes de promoverse.
                 nuevo_cod = parche.codigo_completo_corregido.strip() + "\n"
                 compile(nuevo_cod, archivo_py, "exec")
                 if "def extraer_producto" in nuevo_cod and "--db" in nuevo_cod:
-                    if guardar_codigo_scraper_cloud(archivo_py, nuevo_cod):
-                        acciones_realizadas.append(f"{tienda} ({archivo_py} parcheado)")
+                    propuestas_actuales = cargar_estado_scrapers("propuestas_scraper") or {}
+                    items_propuestos = propuestas_actuales.get("items", []) if isinstance(propuestas_actuales, dict) else []
+                    items_propuestos.append(
+                        {
+                            "tienda": tienda,
+                            "archivo": archivo_py,
+                            "diagnostico": parche.regla_anti_patron.strip()[:500],
+                            "codigo_propuesto": nuevo_cod[:30000],
+                            "estado": "pendiente_revision",
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                    )
+                    guardar_estado_scrapers(
+                        "propuestas_scraper",
+                        {"version": 1, "items": items_propuestos[-20:]},
+                    )
+                    acciones_realizadas.append(f"{tienda} ({archivo_py}: propuesta pendiente de revisión)")
         except Exception as e:
             print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
 
