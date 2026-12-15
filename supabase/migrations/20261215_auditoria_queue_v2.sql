@@ -88,7 +88,7 @@ create or replace function public.claim_productos_auditoria(
     p_claim_token uuid,
     p_lease_seconds integer default 2700
 )
-returns setof public.productos
+returns jsonb
 language plpgsql
 security invoker
 set search_path = public
@@ -98,37 +98,42 @@ begin
         raise exception 'p_claim_token is required';
     end if;
 
-    return query
-    with candidatos as (
-        select p.id
-        from public.productos as p
-        where p.auditado is false
-          and (
-              p.audit_status = 'pending'
-              or (
-                  p.audit_status = 'processing'
-                  and (
-                      p.audit_claimed_at is null
-                      or p.audit_claimed_at < now()
-                          - make_interval(secs => greatest(coalesce(p_lease_seconds, 2700), 60))
+    return (
+        with candidatos as (
+            select p.id
+            from public.productos as p
+            where p.auditado is false
+              and (
+                  p.audit_status = 'pending'
+                  or (
+                      p.audit_status = 'processing'
+                      and (
+                          p.audit_claimed_at is null
+                          or p.audit_claimed_at < now()
+                              - make_interval(secs => greatest(coalesce(p_lease_seconds, 2700), 60))
+                      )
                   )
               )
-          )
-        order by p.id
-        for update skip locked
-        limit least(greatest(coalesce(p_limit, 1), 1), 2000)
-    ),
-    reclamados as (
-        update public.productos as p
-        set audit_status = 'processing',
-            audit_claim_token = p_claim_token,
-            audit_claimed_at = now(),
-            audit_review_reason = null
-        from candidatos as c
-        where p.id = c.id
-        returning p.*
-    )
-    select * from reclamados;
+            order by p.id
+            for update skip locked
+            limit least(greatest(coalesce(p_limit, 1), 1), 2000)
+        ),
+        reclamados as (
+            update public.productos as p
+            set audit_status = 'processing',
+                audit_claim_token = p_claim_token,
+                audit_claimed_at = now(),
+                audit_review_reason = null
+            from candidatos as c
+            where p.id = c.id
+            returning to_jsonb(p) as row_payload
+        )
+        select jsonb_build_object(
+            'rows',
+            coalesce(jsonb_agg(row_payload), '[]'::jsonb)
+        )
+        from reclamados
+    );
 end;
 $migration$;
 
