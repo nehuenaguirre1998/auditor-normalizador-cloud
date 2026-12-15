@@ -79,6 +79,27 @@ class NormalizadorCategoriasTests(unittest.TestCase):
         self.assertNotIn("123", mapa)
         self.assertEqual(resumen["sin_clasificar"], 1)
 
+    @patch("auditor.normalizador_categorias.AUTO_APLICAR_RESULTADOS_IA", False)
+    @patch("auditor.normalizador_categorias.guardar_propuestas_normalizacion", return_value=1)
+    @patch("auditor.normalizador_categorias.consultar_gemini")
+    def test_alta_confianza_tambien_requiere_revision_si_flag_desactivado(self, gemini, guardar):
+        gemini.return_value = (
+            '{"veredictos":[{"id":0,"accion":"MAPEAR_BLOQUE","norm_cat1":"Bebidas","norm_cat2":"Gaseosas","confidence":0.99}]}',
+            "mock",
+        )
+        reglas = [{
+            "raw_cat1": "Bebidas", "raw_cat2": "Gaseosas", "raw_cat3": "",
+            "norm_cat1": "Bebidas", "norm_cat2": "Gaseosas",
+        }]
+        filas = [{
+            "ean": "654", "cat1": "Nueva raíz", "cat2": "Nueva subcategoría",
+            "nombre": "Gaseosa", "tienda": "Demo",
+        }]
+        mapa, _, resumen = normalizar_categorias_lote(filas, {}, reglas)
+        self.assertNotIn("654", mapa)
+        guardar.assert_called_once()
+        self.assertEqual(resumen["sin_clasificar"], 1)
+
     @patch("auditor.normalizador_categorias.guardar_propuestas_normalizacion", return_value=1)
     @patch("auditor.normalizador_categorias.consultar_gemini")
     def test_baja_confianza_no_se_aplica(self, gemini, guardar):
