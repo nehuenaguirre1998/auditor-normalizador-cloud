@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Evita que dos workers lean y procesen simultáneamente la misma cola.
+concurrency:
+  group: auditor-normalizador-cloud
+  cancel-in-progress: false
+
 jobs:
   auditar-normalizar:
     runs-on: ubuntu-latest
