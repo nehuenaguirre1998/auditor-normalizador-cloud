@@ -1,14 +1,14 @@
 
 import hashlib
+import json
 import os
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from typing import Any, Dict, List, Optional, Tuple
 
 from google import genai
-from google.genai import errors, types
+from google.genai import types
 
 from core.config import MODELOS_OPERATIVOS, TIMEOUT_GEMINI_SEG
 
@@ -54,9 +54,9 @@ def _llamar_sync(api_key: str, modelo: str, prompt: str, schema_cls: Any = None)
         config=types.GenerateContentConfig(**cfg),
     )
     meta = getattr(resp, "usage_metadata", None)
-    if meta:
-        with _LOCK:
-            _STATS["llamadas"] += 1
+    with _LOCK:
+        _STATS["llamadas"] += 1
+        if meta:
             _STATS["tokens_in"] += int(getattr(meta, "prompt_token_count", 0) or 0)
             _STATS["tokens_out"] += int(getattr(meta, "candidates_token_count", 0) or 0)
     return resp.text or ""
@@ -72,7 +72,21 @@ def consultar_gemini(
     if not keys:
         raise RuntimeError("Falta GEMINI_API_KEY en los Secrets/env del repositorio.")
 
-    h = clave_cache or hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    try:
+        schema_fingerprint = schema_cls.model_json_schema() if schema_cls is not None else None
+    except Exception as exc:
+        raise TypeError(f"No se pudo serializar el esquema de respuesta Gemini: {exc}") from exc
+    cache_payload = {
+        "version": 2,
+        "prompt": prompt,
+        "schema": schema_fingerprint,
+        "models": MODELOS_OPERATIVOS,
+        "temperature": 0.1,
+        "custom_key": clave_cache,
+    }
+    h = hashlib.sha256(
+        json.dumps(cache_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
     ahora = time.monotonic()
 
     with _LOCK:
@@ -93,19 +107,20 @@ def consultar_gemini(
             reintentos = 2 if len(ordenadas) == 1 else 1
             for r in range(reintentos):
                 try:
-                    with ThreadPoolExecutor(max_workers=1) as pool:
-                        fut = pool.submit(_llamar_sync, key, modelo, prompt, schema_cls)
-                        texto = fut.result(timeout=TIMEOUT_GEMINI_SEG)
+                    # El SDK aplica el timeout HTTP a la solicitud. Evitamos envolver
+                    # una llamada bloqueante en ThreadPoolExecutor: su __exit__ espera
+                    # al hilo incluso después de que fut.result() marque timeout.
+                    texto = _llamar_sync(key, modelo, prompt, schema_cls)
 
                     etiqueta = f"{modelo} (Key #{idx}/{len(keys)})"
                     with _LOCK:
                         _CACHE[h] = (time.monotonic() + ttl_seg, texto, etiqueta)
                     return texto, etiqueta
 
-                except FuturesTimeoutError:
-                    ultimo_err = TimeoutError(f"Timeout {TIMEOUT_GEMINI_SEG}s en {modelo}")
+                except (TimeoutError, OSError) as err:
+                    ultimo_err = err
                     break
-                except (errors.ClientError, errors.ServerError, Exception) as err:
+                except Exception as err:
                     ultimo_err = err
                     msg = str(err)
                     if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
