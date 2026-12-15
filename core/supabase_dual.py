@@ -60,7 +60,9 @@ def enviar_telegram(mensaje_html: str) -> bool:
             data = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
             return bool(data.get("ok"))
     except Exception as e:
-        print(f"[TELEGRAM AVISO] {e}", flush=True)
+        # No imprimir la excepción completa: algunos clientes incluyen la URL
+        # autenticada del bot en el mensaje de error.
+        print(f"[TELEGRAM AVISO] Falló el envío ({type(e).__name__}).", flush=True)
         return False
 
 
@@ -283,7 +285,8 @@ def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
             "items": (pendientes + nuevos)[-2000:],
             "updated_at": ahora,
         }
-        guardar_estado_scrapers(clave, estado)
+        if not guardar_estado_scrapers(clave, estado):
+            return 0
     return len(nuevos)
 
 
@@ -297,7 +300,7 @@ def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
+def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> bool:
     try:
         sb_scrapers().table("pipeline_estado").upsert(
             {
@@ -308,8 +311,13 @@ def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
             on_conflict="clave",
             returning="minimal",
         ).execute()
+        return True
     except Exception as e:
-        print(f"[SCRAPERS GUARDAR ESTADO AVISO ({clave})] {e}", flush=True)
+        print(
+            f"[SCRAPERS GUARDAR ESTADO AVISO ({clave})] {type(e).__name__}",
+            flush=True,
+        )
+        return False
 
 
 def obtener_codigo_scraper_cloud(archivo_py: str) -> Optional[str]:
