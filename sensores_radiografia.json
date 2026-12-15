@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "keywords_meta": {
     "ean": 10,
     "og:": 7,
@@ -12,20 +12,46 @@
     "category": 8
   },
   "keywords_nodos": {
-    "ean": 10,
+    "ean": 13,
     "sku": 7,
-    "gtin": 10,
+    "gtin": 13,
     "spec": 6,
-    "brand": 10,
+    "brand": 12,
     "ficha": 6,
-    "marca": 10,
-    "codigo": 8,
-    "barcode": 9,
+    "marca": 12,
+    "codigo": 11,
+    "barcode": 12,
     "atributo": 6,
-    "fabricante": 8,
-    "manufacturer": 8
+    "fabricante": 10,
+    "manufacturer": 10
   },
-  "corridas_analizadas": 226,
+  "aprendizaje_fallos": {
+    "GENERAL": {
+      "OTHER": 1,
+      "ultima_vez": "2026-12-15T19:31:51.837242+00:00",
+      "ultimo_detalle": "CAIDO_PREMATURO (1 guardadas)"
+    },
+    "Tienda Nube": {
+      "OTHER": 1,
+      "ultima_vez": "2026-12-15T19:30:44.276023+00:00",
+      "EAN_NOT_FOUND": 3,
+      "MISSING_BRAND": 1,
+      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
+    },
+    "WooCommerce": {
+      "SYNTAX": 1,
+      "ultima_vez": "2026-12-15T19:33:40.657138+00:00",
+      "MISSING_BRAND": 1,
+      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
+    },
+    "A medida / Otro": {
+      "OTHER": 4,
+      "ultima_vez": "2026-12-15T19:32:48.395023+00:00",
+      "PRIORITY_QUEUE": 1,
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+    }
+  },
+  "corridas_analizadas": 239,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 8,
@@ -70,12 +96,17 @@
     "attribute_pa_color",
     "attribute_pa_talle",
     "add-to-cart",
-    "tales"
+    "tales",
+    "unique",
+    "session_id",
+    "debug",
+    "item",
+    "detalle"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
-    "max_nodos_clave": 6,
-    "ventana_ean_radio": 320,
+    "max_nodos_clave": 8,
+    "ventana_ean_radio": 560,
     "max_links_internos": 20
   }
 }
