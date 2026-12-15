@@ -6,7 +6,7 @@
 
 begin;
 
-do $$
+do $migration$
 declare
     required_column text;
 begin
@@ -24,9 +24,9 @@ begin
             raise exception 'Migration aborted: public.productos.% is required', required_column;
         end if;
     end loop;
-end $;
+end $migration$;
 
-do $
+do $migration$
 begin
     if not exists (
         select 1
@@ -42,7 +42,7 @@ begin
     ) then
         raise exception 'Migration aborted: public.productos.id must have a unique constraint or index';
     end if;
-end $;
+end $migration$;
 
 alter table public.productos
     add column if not exists audit_status text,
@@ -66,7 +66,7 @@ alter table public.productos
     alter column audit_status set default 'pending',
     alter column audit_status set not null;
 
-do $$
+do $migration$
 begin
     if not exists (
         select 1 from pg_constraint
@@ -77,7 +77,7 @@ begin
             add constraint productos_audit_status_check
             check (audit_status in ('pending', 'processing', 'completed', 'review'));
     end if;
-end $$;
+end $migration$;
 
 create index if not exists productos_audit_queue_idx
     on public.productos (audit_status, audit_claimed_at, id)
@@ -92,7 +92,7 @@ returns setof public.productos
 language plpgsql
 security invoker
 set search_path = public
-as $$
+as $migration$
 begin
     if p_claim_token is null then
         raise exception 'p_claim_token is required';
@@ -130,14 +130,14 @@ begin
     )
     select * from reclamados;
 end;
-$$;
+$migration$;
 
 create or replace function public.aplicar_auditoria_lote_v2(p_items jsonb)
 returns integer
 language plpgsql
 security invoker
 set search_path = public
-as $$
+as $migration$
 declare
     updated_count integer;
 begin
@@ -171,14 +171,14 @@ begin
 
     return updated_count;
 end;
-$$;
+$migration$;
 
 create or replace function public.marcar_productos_revision(p_items jsonb)
 returns integer
 language plpgsql
 security invoker
 set search_path = public
-as $$
+as $migration$
 declare
     updated_count integer;
 begin
@@ -206,14 +206,14 @@ begin
 
     return updated_count;
 end;
-$$;
+$migration$;
 
 create or replace function public.release_productos_auditoria(p_items jsonb)
 returns integer
 language plpgsql
 security invoker
 set search_path = public
-as $$
+as $migration$
 declare
     released_count integer;
 begin
@@ -240,7 +240,7 @@ begin
 
     return released_count;
 end;
-$$;
+$migration$;
 
 revoke all on function public.claim_productos_auditoria(integer, uuid, integer) from public, anon, authenticated;
 revoke all on function public.aplicar_auditoria_lote_v2(jsonb) from public, anon, authenticated;
