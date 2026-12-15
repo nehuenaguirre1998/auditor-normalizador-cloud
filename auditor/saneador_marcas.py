@@ -16,7 +16,7 @@ class VeredictoGrupoMarca(BaseModel):
     id: int
     accion: Literal["VALIDA", "EXTRAER_DE_NOMBRE"]
     marca_canonica: str = ""
-    confidence: float = Field(ge=0.0, le=1.0)
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class PlanGruposMarcas(BaseModel):
