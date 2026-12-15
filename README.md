@@ -287,6 +287,8 @@ Gemini puede devolver un archivo Python completo. El control visible comprueba q
 
 ### Prioridad media
 
+### Prioridad media
+
 #### AUD-19 — La autoreparación local no persiste el cambio Python en Git
 
 **Archivo:** \`core/autoreparador.py\` y \`.github/workflows/auditor_cloud.yml\`.
