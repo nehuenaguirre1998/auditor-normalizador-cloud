@@ -26,14 +26,22 @@ def _allowed_target(value: str) -> Path:
     return target
 
 
+def _set_output(name: str, value: str) -> None:
+    output_file = os.environ.get("GITHUB_OUTPUT")
+    if output_file:
+        with open(output_file, "a", encoding="utf-8") as handle:
+            handle.write(f"{name}={value}\\n")
+    print(f"{name}={value}")
+
+
 def main() -> int:
     if not PROPOSALS_DIR.exists():
-        print("changed=false")
+        _set_output("changed", "false")
         return 0
 
     candidates = sorted(PROPOSALS_DIR.glob("*.json"), key=lambda item: item.name, reverse=True)
     if not candidates:
-        print("changed=false")
+        _set_output("changed", "false")
         return 0
 
     proposal_path = candidates[0]
@@ -51,9 +59,12 @@ def main() -> int:
         raise ValueError("El bloque a reemplazar no coincide exactamente una sola vez.")
     updated = current.replace(search, replacement, 1)
     compile(updated, relative, "exec")
+    proposed_hash = hashlib.sha256(updated.encode("utf-8")).hexdigest()
+    if proposed_hash != proposal.get("proposed_sha256"):
+        raise ValueError("El hash del código propuesto no coincide con el artefacto.")
     target.write_text(updated, encoding="utf-8")
     print(f"Parche preparado en workspace temporal: {relative}")
-    print("changed=true")
+    _set_output("changed", "true")
     return 0
 
 
