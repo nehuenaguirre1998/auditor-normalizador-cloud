@@ -133,7 +133,7 @@
       ]
     },
     "PrestaShop": {
-      "exitos": 10,
+      "exitos": 11,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -311,7 +311,7 @@
       ]
     },
     "WooCommerce": {
-      "exitos": 27,
+      "exitos": 28,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -396,7 +396,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 75,
+      "exitos": 77,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -546,10 +546,9 @@
       ]
     }
   },
-  "total_exitos": 159,
+  "total_exitos": 163,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido extraer marca heurísticamente usando nombre.split()[0] o palabras genéricas; la marca debe ser explícita en metadatos o atributos o ser None.",
       "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto; extraer marca únicamente desde metadatos oficiales o atributos estructurados (JSON-LD, meta brand), de lo contrario retornar None.",
       "Prohibido inferir marcas desde la URL o particiones del nombre del producto; extraer únicamente de metadatos estructurados o atributos explícitos, descartando valores genéricos.",
       "Nunca extraer marcas dividiendo el nombre del producto (ej. nombre.split()[0]); si la marca no está explícitamente en metadatos, JSON-LD o atributos específicos, retornar None.",
@@ -563,7 +562,8 @@
       "Nunca extraer marcas de la primera palabra del nombre ni de palabras genericas; validar estrictamente la presencia de marcas reales en JSON-LD, meta o atributos especificos.",
       "Prohibido extraer la marca infiriéndola de la URL o cortando el nombre del producto; si no está explícita en meta, JSON-LD o atributos oficiales, retornar None.",
       "No extraer marcas artificiales del nombre o split; exigir marca real en metadatos, estructurados o atributos oficiales, y rechazar niveles de categoría genéricos como Tienda o Inicio.",
-      "Prohibido extraer marca heurísticamente desde el nombre del producto (ej: split). La marca debe obtenerse exclusivamente de metadatos estructurados oficiales (JSON-LD, meta, selectores específicos), retornando None si no existe."
+      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o utilizando términos genéricos como Pack, Gaseosa u Oferta; exigir siempre que provenga de metadatos estructurados válidos.",
+      "No inferir marcas desde heuristicas debiles como split del nombre, url path o listas hardcodeadas; si la marca no esta expliitamente en metadatos o atributos oficiales, retornar None."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -643,7 +643,7 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T02:27:55.638141+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T02:41:51.031887+00:00",
   "reglas_evolutivas_globales": [
     "Se optimizó el parser para contemplar la extracción de marcas desde bloques de texto secundario y metadatos estructurados específicos de librerías y tiendas de mangas.",
     "Se regeneró el archivo completo de manera robusta y limpia cumpliendo estrictamente con las normas de sintaxis de Python y la arquitectura del sistema.",
