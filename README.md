@@ -115,7 +115,9 @@ En GitHub Actions, los valores se inyectan como variables de entorno en el step 
 | \`TELEGRAM_CHAT_ID\` | No | Chat de destino. Se requiere junto con el token. |
 | \`TELEGRAM_BOT_TOKEN\` | No | Alias alternativo reconocido por el código local; no está declarado en el workflow actual. |
 | \`MAX_MINUTOS_CORRIDA\` | No | Duración máxima del worker; default 13. |
-| `FILAS_POR_RONDA` | No | Tamaño del claim por ronda; default 1.200. |\n| `GEMINI_CONFIANZA_MINIMA` | No | Umbral de confianza declarado por Gemini; default 0.85. No es una probabilidad calibrada. |\n| `AUDIT_LEASE_SECONDS` | No | Vencimiento del reclamo de fila; default 2.700 segundos (45 minutos). |
+| `FILAS_POR_RONDA` | No | Tamaño del claim por ronda; default 1.200. |
+| `GEMINI_CONFIANZA_MINIMA` | No | Umbral de confianza declarado por Gemini; default 0.85. No es una probabilidad calibrada. |
+| `AUDIT_LEASE_SECONDS` | No | Vencimiento del reclamo de fila; default 2.700 segundos (45 minutos). |
 
 Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`.
 
