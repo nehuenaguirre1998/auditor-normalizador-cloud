@@ -59,7 +59,7 @@
       ]
     },
     "Shopify": {
-      "exitos": 10,
+      "exitos": 11,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -228,7 +228,7 @@
       ]
     },
     "Tienda Nube": {
-      "exitos": 31,
+      "exitos": 33,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 97,
+      "exitos": 99,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -556,24 +556,24 @@
       ]
     }
   },
-  "total_exitos": 224,
+  "total_exitos": 229,
   "anti_patrones": {
     "GENERAL": [
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre del producto.",
-      "Prohibido inferir marca desde el nombre del producto; solo extraer de campos estructurados (JSON-LD/meta/atributos) o devolver None.",
-      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
-      "No inferir marca desde el nombre del producto; si no existe en metadatos estructurados, asignar None explícitamente.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags, atributos específicos) y nunca inferirse del nombre del producto.",
-      "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados (JSON-LD/Meta).",
-      "La marca debe extraerse exclusivamente de campos estructurados (JSON-LD, meta, atributos) y nunca inferirse del nombre del producto mediante split.",
       "Para tiendas Magento y plataformas personalizadas complejas, asegurar que la extracción de metadatos priorice JSON-LD y microdatos estructurados antes de recurrir a selectores CSS genéricos.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/Meta) y nunca inferirse del nombre del producto; las categorías deben filtrarse eliminando términos genéricos y normalizarse a 2 niveles.",
       "Prohibir inferencia de marca desde el primer token del nombre; validar marca exclusivamente mediante JSON-LD o metadatos estructurados.",
       "No extraer marcas heurísticamente del nombre ni usar valores por defecto falsos; dejar en None si no hay marca real.",
       "Prohibido extraer la marca usando el primer token del nombre del producto o el nombre del sitio web; debe ser estrictamente extraida de metadatos estructurados o atributos específicos reales.",
       "Prohibido extraer la marca infiriéndola del nombre o aplicando valores por defecto arbitrarios; si no existe una marca real explícita en JSON-LD, metaetiquetas o atributos oficiales, la marca debe ser estrictamente None.",
-      "Prohibido extraer la marca usando nombre.split()[0] o palabras genéricas como Gaseosa/Pack/Oferta; si no hay marca real en JSON-LD/meta/atributos, retornar None."
+      "Prohibido extraer la marca usando nombre.split()[0] o palabras genéricas como Gaseosa/Pack/Oferta; si no hay marca real en JSON-LD/meta/atributos, retornar None.",
+      "Prohibido extraer la marca infiriendo la primera palabra del nombre o usando términos genéricos; obligar extracción estricta desde metadatos JSON-LD o selectores específicos, y limpiar categorías excluyendo palabras vacías (Tienda, Inicio, Home, Productos, Gen",
+      "No inferir marca desde el nombre del producto; solo extraer de metadatos estructurados o selectores explícitos de marca.",
+      "Validar marca contra lista blanca o metadatos explícitos, descartando inferencias basadas en el primer token del nombre.",
+      "Prohibido inferir marca desde el nombre del producto; si no existe en metadatos estructurados (JSON-LD o itemprop), el campo marca debe ser None.",
+      "No extraer marcas heuristicamente del nombre del producto y filtrar exhaustivamente palabras vacias en categorias.",
+      "Prohibir inferencia de marca desde nombre.split()[0] y filtrar categorías mediante lista negra estricta de términos genéricos.",
+      "Nunca extraer marca usando nombre.split()[0] ni palabras genéricas; si no existe marca real en JSON-LD, meta o atributos, retornar None.",
+      "Validar marca contra lista blanca de marcas conocidas o metadatos explícitos, descartando inferencias basadas en el primer token del nombre."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -589,7 +589,8 @@
     ],
     "Shopify": [
       "Asegurar selectores robustos para las categorías (tanto breadcrumbs como metadatos de Shopify como `product_type` o etiquetas jerárquicas) y verificar la integridad completa del script antes de guardarlo.",
-      "En plataformas Shopify o similares, si no se obtienen categorías limpias de la estructura HTML principal, se debe intentar extraer la categoría o tipo de producto desde los metadatos de analítica o scripts embebidos antes de aplicar un fallback genérico."
+      "En plataformas Shopify o similares, si no se obtienen categorías limpias de la estructura HTML principal, se debe intentar extraer la categoría o tipo de producto desde los metadatos de analítica o scripts embebidos antes de aplicar un fallback genérico.",
+      "Los scrapers generados deben utilizar siempre appendleft para las URLs de fichas de producto prioritarias y append para las URLs de paginación y sitemaps."
     ],
     "PrestaShop": [
       "En plataformas PrestaShop donde los metadatos o JSON-LD carecen del campo marca, se debe implementar una estrategia de respaldo extrayendo la marca desde los breadcrumbs, clases CSS específicas o parsing inteligente del slug de la URL del producto.",
@@ -598,7 +599,10 @@
       "En plataformas PrestaShop o similares sin JSON-LD de marca, buscar explícitamente en el DOM elementos de origen, fabricante o bloques de texto cercanos a la referencia y SKU.",
       "Siempre se debe evaluar si la URL es una ficha de producto (por patrón o estructura) antes de encolarla: las fichas van con appendleft y las páginas de listado o sitemaps van con append.",
       "En plataformas PrestaShop, extraer la marca examinando primero el bloque JSON-LD, luego metadatos específicos del fabricante y finalmente atributos de marcado semántico itemProp antes de aplicar cualquier heurística basada en nombres.",
-      "Los scrapers de PrestaShop deben buscar el EAN/SKU primero en elementos específicos con itemprop='sku' y en variables de script como productReference antes de buscar genéricamente en todo el texto."
+      "Los scrapers de PrestaShop deben buscar el EAN/SKU primero en elementos específicos con itemprop='sku' y en variables de script como productReference antes de buscar genéricamente en todo el texto.",
+      "Todo scraper debe implementar una separación lógica en la cola: las fichas de producto detectadas deben priorizarse mediante appendleft, mientras que las URLs de paginación o sitemaps deben añadirse mediante append para mantener el orden de profundidad.",
+      "En plataformas PrestaShop con menús personalizados, auditar los contenedores de navegación mediante clases visibles en la radiografía compacta en lugar de asumir selectores estándar .breadcrumb.",
+      "Nunca usar 'sku' o 'mpn' como fallback de EAN. Si el JSON-LD no contiene un gtin válido, el campo EAN debe quedar nulo para evitar falsos positivos."
     ],
     "Tienda Nube": [
       "En plataformas Tienda Nube, si el bloque de marca en JSON-LD o selectores comunes está ausente, extraer la marca del título (h1 o og:title) usando el nombre de la tienda o expresiones regulares estandarizadas.",
@@ -634,9 +638,6 @@
       "Ampliar siempre la lista de exclusión de categorías genéricas (incluyendo 'shop', 'tienda', 'store', 'inicio', 'home', 'productos') en cualquier lógica de extracción de breadcrumbs y validar que cat1 nunca sea un término genérico."
     ],
     "A medida / Otro": [
-      "Siempre validar múltiples selectores CSS alternativos para marca y nombre de producto cuando la estructura JSON-LD no esté completamente garantizada o estandarizada en plataformas a medida.",
-      "Todo scraper debe implementar múltiples respaldos para la marca utilizando selectores comunes en el DOM y análisis de textos colindantes al EAN cuando el JSON-LD no provea la marca explícitamente.",
-      "Nunca extraer categorías directamente desde el path de una URL de producto individual ya que los segmentos suelen contener nombres de productos o slugs específicos en lugar de categorías reales. Si no hay breadcrumbs claros, se debe usar la categoría general d",
       "Ignorar términos genéricos y de tienda general (como 'Productos', 'Inicio', 'Tienda', 'Catálogo') al extraer categorías de breadcrumbs y excluir palabras clave comerciales en los nombres de categoría.",
       "Todo crawler generado debe clasificar los enlaces encontrados: usar appendleft para URLs con patrones de detalle/producto y append para URLs de paginación o categorías.",
       "Siempre validar estrictamente los dígitos de control GS1 y priorizar los selectores directos de EAN en scripts y tablas HTML antes de aplicar regex globales en todo el documento.",
@@ -648,7 +649,10 @@
       "Siempre que el JSON-LD o los metadatos carezcan de marca y el DOM exponga pestañas o bloques con identificadores como 'fabricante' o 'manufacturer', se debe buscar el texto asociado dentro de dichos nodos.",
       "En scrapers de plataformas a medida, el selector del nombre del producto debe ser más resiliente, buscando primero en elementos de texto descriptivos dentro del bloque contenedor del producto o aplicando un respaldo sobre el título general de la página en caso",
       "Todo scraper generado debe contener la estructura completa del bucle while con la lógica de procesamiento de sitemaps, extracción de enlaces de categorías y productos, y control estricto de colas con appendleft/append.",
-      "Todo scraper generado debe contener el ciclo completo de crawling, parseo de sitemaps usando expresiones regulares sobre etiquetas <loc>, y respetar estrictamente el uso de collections.deque con appendleft y append."
+      "Todo scraper generado debe contener el ciclo completo de crawling, parseo de sitemaps usando expresiones regulares sobre etiquetas <loc>, y respetar estrictamente el uso de collections.deque con appendleft y append.",
+      "Todo scraper generado debe diferenciar explícitamente entre URLs de fichas de producto (usando appendleft) y URLs de listados o paginación (usando append).",
+      "Cuando la tienda no exponga un bloque específico para la marca, extraerla mediante un diccionario de marcas conocidas o analizando las primeras palabras del título del producto.",
+      "En scrapers de productos, la marca debe extraerse preferentemente de metadatos o selectores específicos antes de intentar inferencias basadas en texto. Si la marca no es explícita, no debe inventarse ni forzarse mediante regex genéricos."
     ],
     "Next.js / React": [
       "En sitios construidos con Next.js o React que carecen de etiquetas meta semanticas de marca o clases HTML estandarizadas, el extractor debe implementar respaldos basados en patrones de nomenclatura del producto (ej. extrayendo la primera palabra o marca conoci",
@@ -664,15 +668,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T09:08:36.329723+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T19:02:36.561462+00:00",
   "reglas_evolutivas_globales": [
-    "Los generadores de código deben verificar que las estructuras try/except y bucles estén completamente cerrados y balanceados antes de finalizar el stream.",
-    "Se ha fortalecido la lógica de extracción de marcas en scrapers basados en WooCommerce para parsear el meta og:title o el nombre de la tienda cuando el JSON-LD no posee el campo brand plano.",
-    "Mejorar la robustez del parser en scrapers individuales asegura una tasa de éxito del 100% en las pruebas de extracción de 10 productos sin comprometer la estabilidad del sistema general.",
-    "Se ha robustecido la función de extracción para que examine explícitamente los campos de código de barras (gtin) antes de recurrir al sku, evitando confusiones con códigos internos de tienda.",
-    "Se robusteció el parser para revisar primero los atributos específicos de GTIN en JSON-LD y metadatos antes de buscar patrones numéricos genéricos en el HTML que puedan coincidir con SKUs cortos.",
-    "El sistema ha perfeccionado su lógica de prioridad en la extracción de identificadores únicos, blindando el scraper frente a confusiones entre códigos internos de tienda y códigos de barras GS1 oficiales.",
-    "La robustez ante estructuras de WooCommerce requiere validar estrictamente las rutas de migas de pan (breadcrumbs) para ignorar contenedores de tienda genéricos.",
     "Se optimiza el generador de código para scrapers no-VTEX garantizando la integridad sintáctica en bloques principales y de control de flujo.",
     "La robustez de los scrapers generados se garantiza cerrando correctamente la estructura del archivo Python y asegurando que las funciones de extracción y recorrido de colas no queden truncadas.",
     "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
@@ -690,6 +687,13 @@
     "La robustez del parser aumenta considerablemente al añadir selectores específicos por plataforma CMS detectada en la radiografía inicial.",
     "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado.",
     "El sistema autónomo escaló correctamente al guardián e intentó múltiples correcciones, evidenciando la necesidad de robustecer las instrucciones base del sintetizador para plataformas Magento.",
-    "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis."
+    "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis.",
+    "La arquitectura de los scrapers generados debe ser más robusta ante la detección de sitemaps, asegurando que el procesamiento de los mismos no bloquee la extracción inmediata de productos encontrados en la navegación principal.",
+    "La robustez ante variaciones de plantillas PrestaShop incrementa la tasa de éxito en la prueba inicial de 10 productos.",
+    "Se ha mejorado la robustez del parser de PrestaShop integrando una búsqueda más específica para el EAN en el HTML cuando el JSON-LD es insuficiente.",
+    "La robustez en la gestión de colas de rastreo garantiza un descubrimiento más eficiente de productos y respeta la arquitectura modular establecida.",
+    "La correcta priorización de la cola asegura que el scraper descubra y extraiga los productos de manera óptima antes de dispersarse en la paginación.",
+    "Mejorar la extracción heurística de marcas desde el título en tiendas personalizadas sin metadatos estructurados garantiza que el campo no retorne nulo.",
+    "Se ha mejorado la robustez del scraper para manejar mejor la estructura de la tienda Todoplas, asegurando que la extracción de EAN y marca sea más precisa y cumpla con las políticas de integridad de datos."
   ]
 }
