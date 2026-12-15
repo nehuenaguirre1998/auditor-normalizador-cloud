@@ -7,6 +7,11 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: auditor-normalizador-cloud
+  cancel-in-progress: false
 
 jobs:
   auditar-normalizar:
@@ -14,11 +19,13 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout repositorio
-        uses: actions/checkout@v4
+      - name: Checkout repositorio sin persistir credenciales
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Configurar Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: "pip"
@@ -30,20 +37,47 @@ jobs:
 
       - name: Ejecutar Auditor y Normalizador Cloud
         env:
-          SUPABASE_SCRAPERS_URL: ${{ secrets.SUPABASE_SCRAPERS_URL }}
-          SUPABASE_SCRAPERS_KEY: ${{ secrets.SUPABASE_SCRAPERS_KEY }}
-          SUPABASE_MAESTRO_URL: ${{ secrets.SUPABASE_MAESTRO_URL }}
-          SUPABASE_MAESTRO_KEY: ${{ secrets.SUPABASE_MAESTRO_KEY }}
-          MAESTRO_TABLA_CATALOGO: ${{ secrets.MAESTRO_TABLA_CATALOGO }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
-          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SUPABASE_SCRAPERS_URL: ${ secrets.SUPABASE_SCRAPERS_URL }
+          SUPABASE_SCRAPERS_KEY: ${ secrets.SUPABASE_SCRAPERS_KEY }
+          SUPABASE_MAESTRO_URL: ${ secrets.SUPABASE_MAESTRO_URL }
+          SUPABASE_MAESTRO_KEY: ${ secrets.SUPABASE_MAESTRO_KEY }
+          MAESTRO_TABLA_CATALOGO: ${ secrets.MAESTRO_TABLA_CATALOGO }
+          GEMINI_API_KEY: ${ secrets.GEMINI_API_KEY }
+          GEMINI_API_KEY_2: ${ secrets.GEMINI_API_KEY_2 }
+          TELEGRAM_TOKEN: ${ secrets.TELEGRAM_TOKEN }
+          TELEGRAM_CHAT_ID: ${ secrets.TELEGRAM_CHAT_ID }
         run: python main_auditor.py
 
-      - name: Guardar memoria evolutiva en el repo si hubo cambios
+      - name: Preparar propuesta de autoreparación
+        id: autorepair
+        if: failure()
+        continue-on-error: true
+        run: python scripts/prepare_autorepair_pr.py
+
+      - name: Validar parche y ejecutar suite de pruebas
+        id: validate-autorepair
+        if: always() && steps.autorepair.outputs.changed == 'true'
         run: |
-          git config user.name "Auditor Bot"
-          git config user.email "auditor-bot@users.noreply.github.com"
-          git add memoria_patrones.json sensores_radiografia.json || true
-          git diff --cached --quiet || (git commit -m "Actualizar memoria evolutiva de marcas y categorias" && git push)
+          python -m compileall -q main_auditor.py auditor core
+          pytest -q
+
+      - name: Crear Pull Request de autoreparación
+        if: always() && steps.autorepair.outputs.changed == 'true' && steps.validate-autorepair.outcome == 'success'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${ secrets.GITHUB_TOKEN }
+          branch: autorepair/${ github.run_id }
+          delete-branch: true
+          title: "Propuesta de autoreparación validada"
+          commit-message: "Proponer autoreparación generada y validada"
+          body: |
+            Este Pull Request contiene una propuesta generada por el módulo de autoreparación.
+
+            - El worker original no modificó archivos de producción.
+            - El parche se aplicó solamente en el workspace temporal del runner.
+            - La compilación y los tests finalizaron correctamente antes de abrir este PR.
+            - Revisar el diff y el comportamiento antes de fusionar.
+          add-paths: |
+            main_auditor.py
+            auditor/*.py
+            core/*.py
