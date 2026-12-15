@@ -110,7 +110,8 @@ def registrar_aprendizaje_y_parchear_scrapers(
             "2. Corregilo para que:\n"
             "   - NO saque `marca` de `nombre.split()[0]` ni palabras genéricas ('Gaseosa', 'Pack', 'Oferta'); si no hay marca real en JSON-LD/meta/atributos, devolver `None`.\n"
             "   - Excluya 'Tienda', 'Inicio', 'Home', 'Productos', 'General' de `cat1`/`cat2` y repita `cat1` en `cat2` si solo hay 1 nivel real.\n"
-            "   - Conserve `def extraer_producto`, `--db`, `--max-productos` y `appendleft(` / `append(`.\n\n"
+            "   - Conserve `def extraer_producto`, `--db`, `--max-productos` y `appendleft(` / `append(`.\n"
+            "3. Devolvé confianza entre 0 y 1 y un diagnóstico verificable. La propuesta no se despliega automáticamente.\n\n"
             f"CÓDIGO ACTUAL:\n{codigo_py[:22000]}"
         )
 
