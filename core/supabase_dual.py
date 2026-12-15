@@ -227,9 +227,64 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
         resp = sb.rpc("aplicar_auditoria_lote", {"p_items": chunk}).execute()
         if isinstance(resp.data, int):
             total += resp.data
+        elif isinstance(resp.data, list):
+            total += len(resp.data)
         else:
-            total += len(chunk)
+            # No asumir que se actualizaron todas las filas cuando la RPC no
+            # devuelve un conteo explícito.
+            print(
+                "[AUDITORÍA AVISO] La RPC no devolvió un conteo verificable "
+                f"para un lote de {len(chunk)} filas.",
+                flush=True,
+            )
     return total
+
+
+def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
+    """Guarda sugerencias de IA para revisión; nunca las promociona al maestro."""
+    if not propuestas:
+        return 0
+
+    clave = "propuestas_normalizacion"
+    estado = cargar_estado_scrapers(clave) or {}
+    pendientes = estado.get("items", []) if isinstance(estado, dict) else []
+    if not isinstance(pendientes, list):
+        pendientes = []
+
+    existentes = {
+        (
+            str(p.get("tipo") or ""),
+            str(p.get("valor_origen") or ""),
+            str(p.get("normalizado") or ""),
+        )
+        for p in pendientes
+        if isinstance(p, dict)
+    }
+    nuevos = []
+    ahora = datetime.now(timezone.utc).isoformat()
+    for propuesta in propuestas:
+        if not isinstance(propuesta, dict):
+            continue
+        item = dict(propuesta)
+        item.setdefault("estado", "pendiente_revision")
+        item.setdefault("created_at", ahora)
+        clave_item = (
+            str(item.get("tipo") or ""),
+            str(item.get("valor_origen") or ""),
+            str(item.get("normalizado") or ""),
+        )
+        if clave_item not in existentes:
+            existentes.add(clave_item)
+            nuevos.append(item)
+
+    if nuevos:
+        estado = {
+            "version": 1,
+            "items": (pendientes + nuevos)[-2000:],
+            "updated_at": ahora,
+        }
+        guardar_estado_scrapers(clave, estado)
+    return len(nuevos)
 
 
 def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
