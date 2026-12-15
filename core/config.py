@@ -24,6 +24,8 @@ MODELOS_OPERATIVOS = [
     "gemini-3.1-flash-lite",
 ]
 TIMEOUT_GEMINI_SEG = 55
+GEMINI_CONFIANZA_MINIMA = float(os.getenv("GEMINI_CONFIANZA_MINIMA", "0.85"))
+AUDIT_LEASE_SECONDS = int(os.getenv("AUDIT_LEASE_SECONDS", "2700"))
 
 # Tiempos y tamaños de lote
 MAX_MINUTOS_CORRIDA = int(os.getenv("MAX_MINUTOS_CORRIDA", "13"))
