@@ -9,19 +9,19 @@
     "price": 7,
     "title": 8,
     "product": 8,
-    "category": 11,
-    "categoria": 11
+    "category": 17,
+    "categoria": 17
   },
   "keywords_nodos": {
-    "ean": 13,
+    "ean": 15,
     "sku": 7,
-    "gtin": 13,
+    "gtin": 15,
     "spec": 6,
     "brand": 20,
     "ficha": 6,
     "marca": 20,
-    "codigo": 11,
-    "barcode": 12,
+    "codigo": 13,
+    "barcode": 14,
     "atributo": 6,
     "fabricante": 20,
     "manufacturer": 20
@@ -57,22 +57,24 @@
       "ultimo_detalle": "Solo 2/10 válidos (rc=0, timeout=False). SQLite: 2 filas (2 válidas)."
     },
     "WooCommerce": {
-      "OTHER": 6,
+      "OTHER": 7,
       "SQLITE": 4,
-      "SYNTAX": 1,
-      "ultima_vez": "2026-12-15T20:25:22.872165+00:00",
+      "SYNTAX": 2,
+      "ultima_vez": "2026-12-15T20:54:10.193500+00:00",
+      "BAD_CATEGORY": 4,
       "MISSING_BRAND": 8,
-      "PRIORITY_QUEUE": 4,
-      "ultimo_detalle": "Solo 7/10 válidos (rc=0, timeout=False). SQLite: 7 filas (7 válidas)."
+      "PRIORITY_QUEUE": 5,
+      "ultimo_detalle": "Error de sintaxis en código generado: SyntaxError en código generado (línea 116): cannot use assignment expressions with expression. No uses ':=' ni asignaciones encadenadas."
     },
     "A medida / Otro": {
       "OTHER": 7,
       "SQLITE": 8,
-      "ultima_vez": "2026-12-15T20:47:52.412979+00:00",
-      "BAD_CATEGORY": 1,
+      "ultima_vez": "2026-12-15T20:53:41.039631+00:00",
+      "BAD_CATEGORY": 3,
+      "EAN_NOT_FOUND": 2,
       "MISSING_BRAND": 1,
-      "PRIORITY_QUEUE": 1,
-      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+      "PRIORITY_QUEUE": 2,
+      "ultimo_detalle": "Categoría basura en url_muestra_1 (General)."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -82,14 +84,14 @@
       "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     }
   },
-  "corridas_analizadas": 250,
+  "corridas_analizadas": 252,
   "keywords_breadcrumbs": {
     "path": 7,
-    "ruta": 11,
-    "migas": 12,
-    "category": 10,
-    "categoria": 10,
-    "breadcrumb": 13
+    "ruta": 17,
+    "migas": 18,
+    "category": 16,
+    "categoria": 16,
+    "breadcrumb": 19
   },
   "params_basura_globales": [
     "utm_source",
@@ -141,7 +143,10 @@
     "submitcurrency",
     "r",
     "f",
-    "entry_pat"
+    "entry_pat",
+    "width",
+    "format",
+    "quality"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
@@ -156,9 +161,9 @@
       "BREADCRUMBS": 1
     },
     "Tienda Nube": {
-      "JSON-LD": 4,
-      "META_TAGS": 4,
-      "BREADCRUMBS": 4
+      "JSON-LD": 5,
+      "META_TAGS": 5,
+      "BREADCRUMBS": 5
     },
     "WooCommerce": {
       "JSON-LD": 3,
@@ -166,9 +171,9 @@
       "BREADCRUMBS": 3
     },
     "A medida / Otro": {
-      "JSON-LD": 3,
-      "META_TAGS": 3,
-      "BREADCRUMBS": 3
+      "JSON-LD": 4,
+      "META_TAGS": 4,
+      "BREADCRUMBS": 4
     }
   }
 }

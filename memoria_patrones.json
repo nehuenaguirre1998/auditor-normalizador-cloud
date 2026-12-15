@@ -228,7 +228,7 @@
       ]
     },
     "Tienda Nube": {
-      "exitos": 40,
+      "exitos": 41,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 107,
+      "exitos": 108,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -554,16 +554,9 @@
       ]
     }
   },
-  "total_exitos": 254,
+  "total_exitos": 256,
   "anti_patrones": {
     "GENERAL": [
-      "No inferir marca desde el nombre del producto; validar marca exclusivamente mediante metadatos estructurados (JSON-LD, itemprop='brand') o atributos explícitos.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) o selectores específicos de marca, prohibiendo inferencias basadas en el nombre del producto o palabras genéricas.",
-      "No inferir marca desde el nombre del producto; validar marcas exclusivamente mediante JSON-LD, meta tags o selectores de atributos específicos.",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre del producto o de valores genéricos como el nombre de la tienda, de lo contrario establecer marca como None.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) o atributos específicos, prohibiendo la inferencia desde el nombre del producto o encabezados H1.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de fabricante, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
-      "Prohibido extraer la marca desde el nombre del producto o H1 heurístico; la marca debe venir explícitamente de JSON-LD, meta tags o atributos estructurados, devolviendo None si no existe.",
       "No extraer marcas de encabezados h1 ni de nombres de productos cuando no existan en JSON-LD, meta o atributos oficiales; retornar None en caso de ausencia.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) o selectores específicos, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
       "No inferir marca desde el nombre del producto; solo extraer de metadatos estructurados (JSON-LD/atributos) o devolver None.",
@@ -571,7 +564,14 @@
       "No inferir marca desde el primer token del nombre ni palabras genéricas; validar marca exclusivamente mediante metadatos estructurados o atributos explícitos.",
       "Prohibido inferir marca desde el nombre del producto; la marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) o atributos específicos del DOM.",
       "No inferir marca desde el nombre del producto; si no existe en metadatos o atributos explícitos, asignar None.",
-      "Prohibir la inferencia de marca basada en el primer token del nombre o heurísticas de texto no estructurado; exigir validación estricta contra metadatos (JSON-LD/Schema.org) o atributos específicos de producto."
+      "No extraer marcas artificiales de nombres ni usar metadatos genéricos del sitio; si no existe marca real explícita, retornar None. Excluir estrictamente términos genéricos como Tienda, Inicio, Home, Productos, General de cat1/cat2.",
+      "Prohibido extraer marca mediante split() del nombre o heurísticas de texto genérico; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD, meta tags o atributos específicos) o ser None.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) y nunca inferirse del nombre del producto mediante split.",
+      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/Schema.org) o atributos explícitos.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) y nunca inferirse del nombre del producto; las categorías deben filtrarse contra una lista negra estricta y normalizarse a 2 niveles.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD o atributos específicos) y nunca inferirse del primer token del nombre del producto.",
+      "Prohibido inferir marca desde el nombre del producto; solo extraer de metadatos estructurados (JSON-LD/atributos) o devolver None.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) y nunca inferirse del nombre del producto mediante split()."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -621,7 +621,6 @@
       "Para Tienda Nube, extraer el EAN priorizando las características adicionales del HTML y el JSON-LD con validación GS1 estricta, y extraer la marca desde og:site_name o JSON-LD Organization sin inferencias arbitrarias."
     ],
     "WooCommerce": [
-      "Validar siempre la integridad y cierre sintáctico de los bloques de código antes de persistir el archivo final en el disco.",
       "Para sitios WooCommerce, asegurar la extracción de marca priorizando metadatos OpenGraph (og:title / formato de título 'Nombre | Marca') o extrayendo el texto del título comercial cuando la marca esté implícita, cumpliendo siempre con la regla de no usar 'Sin ",
       "Los scrapers de WooCommerce deben priorizar la extracción de marca desde los bloques JSON-LD con esquema Product antes de intentar heurísticas por texto o metadatos genéricos, garantizando el cumplimiento estricto de no utilizar valores prohibidos como 'Genéri",
       "Ampliar siempre la lista de exclusión de categorías genéricas (incluyendo 'shop', 'tienda', 'store', 'inicio', 'home', 'productos') en cualquier lógica de extracción de breadcrumbs y validar que cat1 nunca sea un término genérico.",
@@ -635,10 +634,10 @@
       "Extraer la marca exclusivamente de JSON-LD (Product.brand) o elementos estructurados específicos, devolviendo None si no hay evidencia real, sin usar valores genéricos ni inferir del nombre.",
       "Extraer la marca exclusivamente de JSON-LD (Product.brand) o metadatos explícitos, devolviendo None si no existe de forma fehaciente, sin usar marcas genéricas ni inferir del nombre.",
       "En tiendas WooCommerce donde el SKU incluye un sufijo decimal (ej: .1) que corresponde al EAN real de 13 dígitos, la función validar_ean debe limpiar el sufijo y validar el código base de 13 dígitos de manera robusta, permitiendo además extraer la marca desde ",
-      "En tiendas WooCommerce donde el SKU incluye un sufijo decimal (ej: .1) que corresponde al EAN real de 13 dígitos, la función validar_ean debe limpiar el sufijo y validar el código base de 13 dígitos de manera robusta."
+      "En tiendas WooCommerce donde el SKU incluye un sufijo decimal (ej: .1) que corresponde al EAN real de 13 dígitos, la función validar_ean debe limpiar el sufijo y validar el código base de 13 dígitos de manera robusta.",
+      "En tiendas WooCommerce, extraer la marca exclusivamente de JSON-LD (Product.brand) o elementos estructurados específicos, y asegurar que el script esté completo sin cortes."
     ],
     "A medida / Otro": [
-      "Cuando la tienda no exponga un bloque específico para la marca, extraerla mediante un diccionario de marcas conocidas o analizando las primeras palabras del título del producto.",
       "En scrapers de productos, la marca debe extraerse preferentemente de metadatos o selectores específicos antes de intentar inferencias basadas en texto. Si la marca no es explícita, no debe inventarse ni forzarse mediante regex genéricos.",
       "En scrapers generados, toda URL detectada como ficha de producto o sitemap detallado debe encolarse con appendleft(), mientras que la paginación y listados generales deben usar append().",
       "Para tiendas sin marca en JSON-LD, priorizar la extracción de marca desde el título del producto o metadatos de imagen (ej. extraer 'BIC' de 'thumb_7501843503725.jpg' o del título con diccionarios de marcas conocidas).",
@@ -652,7 +651,8 @@
       "Cuando el SKU o MPN contiene barras o texto mixto combinando identificadores y EAN, se debe aplicar una búsqueda regex estricta para aislar todos los grupos de 8 a 14 dígitos y validarlos con el dígito verificador.",
       "Si los campos obligatorios como la marca o el EAN no aparecen en JSON-LD estándar, se debe implementar una búsqueda robusta mediante expresiones regulares sobre el texto completo y metadatos específicos, sin usar marcas genéricas y cumpliendo estrictamente con",
       "Para tiendas Odoo o plataformas a medida sin marca estructurada explícita en JSON-LD, extraer la marca buscando en los breadcrumbs o especificadores de marca oficiales sin usar marcas genéricas prohibidas.",
-      "Cuando el SKU o MPN en JSON-LD contiene texto combinado con asteriscos o barras (ej. SKU*EAN), aplicar expresiones regulares robustas para aislar y validar todos los segmentos numéricos de 8 a 14 dígitos buscando el EAN real."
+      "Cuando el SKU o MPN en JSON-LD contiene texto combinado con asteriscos o barras (ej. SKU*EAN), aplicar expresiones regulares robustas para aislar y validar todos los segmentos numéricos de 8 a 14 dígitos buscando el EAN real.",
+      "Validar estrictamente el EAN mediante módulo 10 GS1 y extraer la marca desde la organización del JSON-LD o metadatos oficiales sin emplear marcas genéricas."
     ],
     "Next.js / React": [
       "En sitios construidos con Next.js o React que carecen de etiquetas meta semanticas de marca o clases HTML estandarizadas, el extractor debe implementar respaldos basados en patrones de nomenclatura del producto (ej. extrayendo la primera palabra o marca conoci",
@@ -672,6 +672,92 @@
   },
   "patrones_globales": [],
   "errores_recurrentes": [
+    {
+      "veces": 2,
+      "detalle": "Error de sintaxis en código generado: SyntaxError en código generado (línea 116): cannot use assignment expressions with expression. No uses ':=' ni asignaciones encadenadas.",
+      "dominios": [
+        "ddr.com.ar",
+        "rstecno.com.ar"
+      ],
+      "error_key": "SYNTAX",
+      "plataforma": "WooCommerce",
+      "prevencion": "Compilar el archivo antes de guardarlo y evitar walrus/asignaciones encadenadas; mantener una prueba de sintaxis antes de ejecutar. Observación: Corregir sintaxis Python y volver a compilar antes de ejecutar.",
+      "ultima_vez": "2026-12-15T20:54:09Z"
+    },
+    {
+      "veces": 7,
+      "detalle": "extraer_producto devolvió None o vacío en url_muestra_1.",
+      "dominios": [
+        "calidohogar.com.ar",
+        "thunderbolt.com.ar",
+        "elhogarobrero.com.ar",
+        "rstecno.com.ar"
+      ],
+      "error_key": "OTHER",
+      "plataforma": "WooCommerce",
+      "prevencion": "Usar la radiografía y los logs de la corrida para formular una hipótesis comprobable. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 1200130022203.",
+      "ultima_vez": "2026-12-15T20:53:59Z"
+    },
+    {
+      "veces": 3,
+      "detalle": "Categoría basura en url_muestra_1 (General).",
+      "dominios": [
+        "funnymas.com.ar",
+        "thebest.com.ar"
+      ],
+      "error_key": "BAD_CATEGORY",
+      "plataforma": "A medida / Otro",
+      "prevencion": "Extraer categorías desde breadcrumbs o taxonomía de la ficha, no desde el menú global; normalizar nombres y no usar Home/Shop/General. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 1200130022203.",
+      "ultima_vez": "2026-12-15T20:53:40Z"
+    },
+    {
+      "veces": 2,
+      "detalle": "EAN inválido GS1 en url_muestra_1: '1790953133197'.",
+      "dominios": [
+        "thebest.com.ar"
+      ],
+      "error_key": "EAN_NOT_FOUND",
+      "plataforma": "A medida / Otro",
+      "prevencion": "Buscar gtin/ean/barcode/código en JSON-LD, meta, atributos y nodos cercanos; conservar solo EAN GS1 válido y nunca fabricar códigos. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 1200130022203.",
+      "ultima_vez": "2026-12-15T20:53:07Z"
+    },
+    {
+      "veces": 2,
+      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
+      "dominios": [
+        "langtecnologia.com.ar",
+        "thebest.com.ar"
+      ],
+      "error_key": "PRIORITY_QUEUE",
+      "plataforma": "A medida / Otro",
+      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 1200130022203.",
+      "ultima_vez": "2026-12-15T20:52:37Z"
+    },
+    {
+      "veces": 4,
+      "detalle": "Solo 8/10 válidos (rc=0, timeout=False). SQLite: 10 filas (8 válidas). Rechazadas por campo vacío/inválido: {'cat1': 2, 'cat2': 2}.",
+      "dominios": [
+        "giofarma.ar"
+      ],
+      "error_key": "BAD_CATEGORY",
+      "plataforma": "WooCommerce",
+      "prevencion": "Extraer categorías desde breadcrumbs o taxonomía de la ficha, no desde el menú global; normalizar nombres y no usar Home/Shop/General. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7794626004551.",
+      "ultima_vez": "2026-12-15T20:52:12Z"
+    },
+    {
+      "veces": 5,
+      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
+      "dominios": [
+        "calidohogar.com.ar",
+        "thunderbolt.com.ar",
+        "farmaciadelsiglo.com.ar",
+        "giofarma.ar"
+      ],
+      "error_key": "PRIORITY_QUEUE",
+      "plataforma": "WooCommerce",
+      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7794626004551.",
+      "ultima_vez": "2026-12-15T20:51:08Z"
+    },
     {
       "veces": 10,
       "detalle": "CERO_GUARDADAS_TRAS_CRAWL (74 visitadas, 0s)",
@@ -742,17 +828,6 @@
       "ultima_vez": "2026-12-15T20:37:02Z"
     },
     {
-      "veces": 1,
-      "detalle": "Categoría basura en url_muestra_1 (General).",
-      "dominios": [
-        "funnymas.com.ar"
-      ],
-      "error_key": "BAD_CATEGORY",
-      "plataforma": "A medida / Otro",
-      "prevencion": "Extraer categorías desde breadcrumbs o taxonomía de la ficha, no desde el menú global; normalizar nombres y no usar Home/Shop/General. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7791231110189.",
-      "ultima_vez": "2026-12-15T20:29:11Z"
-    },
-    {
       "veces": 4,
       "detalle": "Solo 7/10 válidos (rc=0, timeout=False). SQLite: 7 filas (7 válidas).",
       "dominios": [
@@ -791,19 +866,6 @@
       "ultima_vez": "2026-12-15T20:21:24Z"
     },
     {
-      "veces": 6,
-      "detalle": "extraer_producto devolvió None o vacío en url_muestra_1.",
-      "dominios": [
-        "calidohogar.com.ar",
-        "thunderbolt.com.ar",
-        "elhogarobrero.com.ar"
-      ],
-      "error_key": "OTHER",
-      "plataforma": "WooCommerce",
-      "prevencion": "Usar la radiografía y los logs de la corrida para formular una hipótesis comprobable. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7797622100302.",
-      "ultima_vez": "2026-12-15T20:19:36Z"
-    },
-    {
       "veces": 1,
       "detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas).",
       "dominios": [
@@ -825,19 +887,6 @@
       "plataforma": "Next.js / React",
       "prevencion": "Buscar brand/manufacturer en JSON-LD, meta, datos estructurados y especificaciones; devolver None si no hay evidencia, nunca una marca genérica. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7794440018246.",
       "ultima_vez": "2026-12-15T20:19:05Z"
-    },
-    {
-      "veces": 4,
-      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
-      "dominios": [
-        "calidohogar.com.ar",
-        "thunderbolt.com.ar",
-        "farmaciadelsiglo.com.ar"
-      ],
-      "error_key": "PRIORITY_QUEUE",
-      "plataforma": "WooCommerce",
-      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: No repetir el último parche sin nueva evidencia; revisar radiografía y validar EAN 7793742008597.",
-      "ultima_vez": "2026-12-15T20:14:51Z"
     },
     {
       "veces": 1,
@@ -944,28 +993,6 @@
     },
     {
       "veces": 1,
-      "detalle": "Error de sintaxis en código generado: SyntaxError en código generado (línea 30): unexpected indent. No uses ':=' ni asignaciones encadenadas.",
-      "dominios": [
-        "ddr.com.ar"
-      ],
-      "error_key": "SYNTAX",
-      "plataforma": "WooCommerce",
-      "prevencion": "Compilar el archivo antes de guardarlo y evitar walrus/asignaciones encadenadas; mantener una prueba de sintaxis antes de ejecutar. Observación: Corregir sintaxis Python y volver a compilar antes de ejecutar.",
-      "ultima_vez": "2026-12-15T19:33:26Z"
-    },
-    {
-      "veces": 1,
-      "detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append().",
-      "dominios": [
-        "langtecnologia.com.ar"
-      ],
-      "error_key": "PRIORITY_QUEUE",
-      "plataforma": "A medida / Otro",
-      "prevencion": "Usar collections.deque: appendleft() para URLs de muestra/fichas y append() para categorías, paginación y sitemaps; las llamadas deben estar en el crawler real. Observación: Aplicar corrección guiada por radiografía y memoria; volver a validar EAN 7798137715654.",
-      "ultima_vez": "2026-12-15T19:31:25Z"
-    },
-    {
-      "veces": 1,
       "detalle": "Faltaron campos en url_muestra_1: ['marca'].",
       "dominios": [
         "centroculturalcabildo.ar"
@@ -987,10 +1014,8 @@
       "ultima_vez": "2026-12-15T19:30:13Z"
     }
   ],
-  "ultima_auditoria_cloud": "2026-12-15T20:49:21.287620+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T20:57:43.565548+00:00",
   "reglas_evolutivas_globales": [
-    "La alineación con la radiografía y el uso de patrones validados en WooCommerce aseguran el cumplimiento de todas las reglas del sistema modular sin recurrir a marcas genéricas ni datos sintéticos.",
-    "Se ha ajustado el scraper para ser más estricto con la marca y las categorías, cumpliendo con la prohibición de valores genéricos y asegurando la integridad de los datos mediante una lógica de extracción más robusta.",
     "La aplicación rigurosa de las reglas de WooCommerce garantiza que no se utilicen marcas genéricas ni datos sintéticos, cumpliendo estrictamente con la estructura modular y el uso de deque con appendleft y append.",
     "La validación cruzada con la radiografía y los metadatos disponibles permite asegurar la correcta obtención de la marca sin infringir la prohibición de usar marcas genéricas o sintéticas.",
     "La revisión de la radiografía de WooCommerce muestra bloques JSON-LD y breadcrumbs válidos. Reparar el script completo garantizando la sintaxis y el uso de deque con appendleft/append previene fallos de ejecución.",
@@ -1013,6 +1038,8 @@
     "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     "La combinación de análisis del contexto HTML de características adicionales con la validación Módulo 10 GS1 asegura una extracción del 100% de los productos válidos sin necesidad de fabricar códigos sintéticos.",
     "La radiografía demuestra que el EAN está perfectamente disponible en el bloque de características adicionales del HTML y el JSON-LD, y la marca se encuentra en el og:site_name y el JSON-LD de Organization. Ajustar la extracción de marca resuelve el filtrado y permite alcanzar el ",
-    "La integración de la radiografía permitió localizar con precisión el EAN (8435449501245) dentro de las características adicionales en el HTML y la marca en el og:site_name, logrando una extracción robusta y 100% válida."
+    "La integración de la radiografía permitió localizar con precisión el EAN (8435449501245) dentro de las características adicionales en el HTML y la marca en el og:site_name, logrando una extracción robusta y 100% válida.",
+    "La correcta combinación de la lectura de metadatos estructurados y la validación matemática estricta de códigos de barras previene la inclusión de identificadores de plataforma inválidos.",
+    "La validación estricta de JSON-LD y la correcta estructuración del crawler con deque garantizan la extracción exitosa de todos los productos sin errores de sintaxis."
   ]
 }
