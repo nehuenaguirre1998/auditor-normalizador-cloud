@@ -217,7 +217,7 @@
       ]
     },
     "Tienda Nube": {
-      "exitos": 19,
+      "exitos": 20,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -311,7 +311,7 @@
       ]
     },
     "WooCommerce": {
-      "exitos": 26,
+      "exitos": 27,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -396,7 +396,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 71,
+      "exitos": 75,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -471,7 +471,7 @@
       ]
     },
     "Next.js / React": {
-      "exitos": 17,
+      "exitos": 18,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -546,12 +546,9 @@
       ]
     }
   },
-  "total_exitos": 152,
+  "total_exitos": 159,
   "anti_patrones": {
     "GENERAL": [
-      "No extraer marcas heurísticamente de substrings del nombre o de la primera palabra; si la marca no está explícita en metadatos o atributos estructurados oficiales, retornar None.",
-      "Prohibir la inferencia de marca desde el primer token del nombre o heurísticas de texto; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD, meta tags, atributos de clase específicos).",
-      "Nunca extraer marca usando nombre.split()[0] ni palabras genericas como Gaseosa o Pack; si no existe marca explicita en metadata o atributos confiables, retornar None.",
       "Prohibido extraer marca heurísticamente usando nombre.split()[0] o palabras genéricas; la marca debe ser explícita en metadatos o atributos o ser None.",
       "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto; extraer marca únicamente desde metadatos oficiales o atributos estructurados (JSON-LD, meta brand), de lo contrario retornar None.",
       "Prohibido inferir marcas desde la URL o particiones del nombre del producto; extraer únicamente de metadatos estructurados o atributos explícitos, descartando valores genéricos.",
@@ -563,7 +560,10 @@
       "No aceptar nunca valores genéricos en categorías (como 'Productos' o 'Categorías') ni descarta sitemaps por etiquetas mal parseadas. Asegurar que ante la ausencia de subcategoría real se replique cat1 en cat2 estrictamente.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) y nunca inferirse del nombre del producto mediante split().",
       "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas con palabras genéricas; la marca debe extraerse exclusivamente de metadatos estructurados oficiales (JSON-LD o etiquetas meta) o definirse estrictamente como None si ",
-      "Nunca extraer marcas de la primera palabra del nombre ni de palabras genericas; validar estrictamente la presencia de marcas reales en JSON-LD, meta o atributos especificos."
+      "Nunca extraer marcas de la primera palabra del nombre ni de palabras genericas; validar estrictamente la presencia de marcas reales en JSON-LD, meta o atributos especificos.",
+      "Prohibido extraer la marca infiriéndola de la URL o cortando el nombre del producto; si no está explícita en meta, JSON-LD o atributos oficiales, retornar None.",
+      "No extraer marcas artificiales del nombre o split; exigir marca real en metadatos, estructurados o atributos oficiales, y rechazar niveles de categoría genéricos como Tienda o Inicio.",
+      "Prohibido extraer marca heurísticamente desde el nombre del producto (ej: split). La marca debe obtenerse exclusivamente de metadatos estructurados oficiales (JSON-LD, meta, selectores específicos), retornando None si no existe."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -596,8 +596,6 @@
       "Asegurar la validación robusta de EANs tanto en el nodo raíz de productos como en las estructuras de variantes JSON-LD de plataformas Tiendanube, garantizando scripts completos sin cortes de sintaxis."
     ],
     "WooCommerce": [
-      "Todo scraper generado debe contener la lógica completa de recorrido de sitemaps, manejo de colas con appendleft/append y validación estricta sin trancar el ciclo de ejecución.",
-      "Implementar un extractor de respaldo basado en heurísticas del título del producto (ej. primera palabra o marca conocida) cuando la etiqueta de marca está ausente en el HTML, cumpliendo siempre con no usar marcas genéricas por defecto.",
       "Asegurar que los bloques de código entregados estén completos, cerrando todas las funciones y el bloque main correctamente sin cortes.",
       "Todo scraper generado para WooCommerce debe incluir de forma obligatoria el rastreo de sitemaps o catálogos paginados para asegurar la recolección de los 10 productos mínimos.",
       "Todo scraper en plataformas WooCommerce debe extraer la marca priorizando el JSON-LD de tipo Product y respaldarlo opcionalmente parseando el nombre o la estructura gráfica si la etiqueta marca no existe.",
@@ -610,10 +608,11 @@
       "Siempre validar múltiples rutas para la marca en sitios WooCommerce (metadatos, contenido de breadcrumbs, título o análisis de texto del nombre si contiene marcas conocidas) y asegurar que el código generado esté completo y sin cortes.",
       "Implementar un mecanismo de extracción de marca basado en el título del producto o en patrones de URL/dominio como respaldo robusto en WooCommerce cuando los metadatos específicos de marca están ausentes, asegurando que nunca se incumpla la regla de no usar ma",
       "Nunca utilizar heurísticas basadas en la primera palabra del nombre del producto como marca; si no existe marca explícita en metadatos o atributos estructurados, se debe retornar None obligatoriamente.",
-      "No descartar un producto si la marca o el EAN están ausentes en los metadatos estándar, permitiendo que el scraper continúe extrayendo nombre, categoría y precio si la URL es válida, asignando None de manera segura sin interrumpir la inserción cuando la políti"
+      "No descartar un producto si la marca o el EAN están ausentes en los metadatos estándar, permitiendo que el scraper continúe extrayendo nombre, categoría y precio si la URL es válida, asignando None de manera segura sin interrumpir la inserción cuando la políti",
+      "Todo scraper debe implementar una lógica de triaje en la cola: las URLs que contienen patrones de producto deben ser inyectadas con appendleft, mientras que las URLs de navegación o sitemaps secundarios deben ser inyectadas con append.",
+      "En plataformas WooCommerce, asegurar un respaldo robusto para la marca extrayéndola tanto de los bloques JSON-LD como de las migas de pan (breadcrumbs) o etiquetas de metadatos específicos del tema de la tienda cuando las clases estándar de marca no estén pres"
     ],
     "A medida / Otro": [
-      "Si los breadcrumbs devuelven 'General' o están vacíos, se debe derivar la categoría a partir de la estructura de la URL o el título de la página antes de aplicar fallbacks genéricos.",
       "Los scrapers de listados deben navegar exclusivamente a los links de detalle de producto individuales (con appendleft) y evaluar la ficha de manera aislada asegurando la presencia de marca real sin usar fallbacks genéricos.",
       "En tiendas personalizadas donde los metadatos estándar de marca están ausentes, extraer la marca heurísticamente mediante expresiones regulares a partir del título del producto, breadcrumbs, o clases HTML circundantes del bloque de producto.",
       "Para sitios a medida o custom que usan clases específicas como 'listado_productos_codigo_barra' o 'COD BARRAS:', la extracción de EAN debe priorizar la búsqueda dentro del mismo contenedor de producto o parsear explícitamente dichos selectores antes de realiza",
@@ -627,7 +626,8 @@
       "Siempre validar múltiples selectores CSS alternativos para marca y nombre de producto cuando la estructura JSON-LD no esté completamente garantizada o estandarizada en plataformas a medida.",
       "Todo scraper debe implementar múltiples respaldos para la marca utilizando selectores comunes en el DOM y análisis de textos colindantes al EAN cuando el JSON-LD no provea la marca explícitamente.",
       "Nunca extraer categorías directamente desde el path de una URL de producto individual ya que los segmentos suelen contener nombres de productos o slugs específicos en lugar de categorías reales. Si no hay breadcrumbs claros, se debe usar la categoría general d",
-      "Ignorar términos genéricos y de tienda general (como 'Productos', 'Inicio', 'Tienda', 'Catálogo') al extraer categorías de breadcrumbs y excluir palabras clave comerciales en los nombres de categoría."
+      "Ignorar términos genéricos y de tienda general (como 'Productos', 'Inicio', 'Tienda', 'Catálogo') al extraer categorías de breadcrumbs y excluir palabras clave comerciales en los nombres de categoría.",
+      "Todo crawler generado debe clasificar los enlaces encontrados: usar appendleft para URLs con patrones de detalle/producto y append para URLs de paginación o categorías."
     ],
     "Next.js / React": [
       "En sitios construidos con Next.js o React que carecen de etiquetas meta semanticas de marca o clases HTML estandarizadas, el extractor debe implementar respaldos basados en patrones de nomenclatura del producto (ej. extrayendo la primera palabra o marca conoci",
@@ -643,11 +643,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T02:19:29.608551+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T02:27:55.638141+00:00",
   "reglas_evolutivas_globales": [
-    "La robustez ante estructuras imperfectas en los datos estructurados JSON-LD es vital para evitar caídas en dominios complejos como Kingfisher/DIY.",
-    "La robustez ante diferentes maquetaciones de Tiendanube garantiza que los campos obligatorios como el ean y la marca se extraigan consistentemente sin caer en falsos negativos.",
-    "Se optimizó el parser BeautifulSoup dentro de extraer_producto para asegurar la extracción robusta de marcas en tiendas basadas en Tienda Nube, manteniendo la integridad de las reglas estrictas de EAN y estructura de base de datos.",
     "Se optimizó el parser para contemplar la extracción de marcas desde bloques de texto secundario y metadatos estructurados específicos de librerías y tiendas de mangas.",
     "Se regeneró el archivo completo de manera robusta y limpia cumpliendo estrictamente con las normas de sintaxis de Python y la arquitectura del sistema.",
     "La robustez ante fallos de marcas no estructuradas requiere respaldar la búsqueda con regex sobre los nodos de texto de origen y fabricante.",
@@ -669,6 +666,9 @@
     "La robustez ante fallos de extracción en plataformas a medida requiere mapear la estructura HTML específica alrededor del bloque del EAN y el título, asegurando cumplir la regla de oro de nunca retornar marcas genéricas.",
     "La robustez ante la ausencia de breadcrumbs requiere un fallback controlado que evite inyectar datos del producto como taxonomía, manteniendo la consistencia de los datos almacenados.",
     "Los scrapers personalizados deben validar con mayor rigurosidad el árbol de categorías, evitando que términos genéricos de la tienda se conviertan en cat1.",
-    "El sistema autónomo demostró capacidad de auto-corrección mediante el Guardián, reintentando y reescribiendo scrapers, pero requiere un filtrado más estricto de los parámetros basura y de las categorías vacías para evitar bucles de visitas sin guardados."
+    "El sistema autónomo demostró capacidad de auto-corrección mediante el Guardián, reintentando y reescribiendo scrapers, pero requiere un filtrado más estricto de los parámetros basura y de las categorías vacías para evitar bucles de visitas sin guardados.",
+    "La arquitectura de colas debe ser más granular. En el futuro, el generador de scrapers debería inyectar automáticamente una función de clasificación de URLs para decidir si una URL es 'ficha' o 'navegación' antes de entrar en la cola.",
+    "La robustez ante la ausencia de marcas explícitas en esquemas JSON-LD fragmentados requiere múltiples capas de respaldo en el DOM y análisis de metadatos.",
+    "La robustez del buscador de fichas mejora drásticamente cuando la estructura de colas prioriza la profundidad en productos y amplitud en listados."
   ]
 }
