@@ -219,7 +219,10 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
             "supabase/migrations/20261215_auditoria_queue_v2.sql en Supabase Scrapers "
             "y verifique que la clave del worker tenga permisos service_role."
         ) from exc
-    filas = resp.data or []
+    data = resp.data
+    if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
+        raise RuntimeError("claim_productos_auditoria debe devolver un objeto JSON con la lista 'rows'.")
+    filas = data["rows"]
     for fila in filas:
         if fila.get("id") is None or str(fila.get("id")).strip() == "":
             # No procesar filas que no tengan identidad estable.
