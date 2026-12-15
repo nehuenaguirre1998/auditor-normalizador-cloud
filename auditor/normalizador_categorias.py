@@ -62,7 +62,7 @@ def construir_diccionarios_categorias(
     Dict[Tuple[str, str, str], Tuple[str, str]],
     Dict[str, List[str]],
 ]:
-    exacto: Dict[Tuple[str, str, str], Tuple[str, str]] = {}
+    exacto_candidatos: Dict[Tuple[str, str, str], Optional[Tuple[str, str]]] = {}
     fuzzy_candidatos: Dict[Tuple[str, str, str], Optional[Tuple[str, str]]] = {}
     arbol: Dict[str, set] = {r: set() for r in RUBROS_MAESTROS}
 
@@ -80,17 +80,17 @@ def construir_diccionarios_categorias(
         normalized = (nc1, nc2)
 
         arbol[nc1].add(nc2)
-        previous = exacto.get(exact_key)
-        if previous is None or previous == normalized:
-            exacto[exact_key] = normalized
-        else:
-            exacto.pop(exact_key, None)
+        if exact_key not in exacto_candidatos:
+            exacto_candidatos[exact_key] = normalized
+        elif exacto_candidatos[exact_key] != normalized:
+            exacto_candidatos[exact_key] = None
 
         if fuzzy_key not in fuzzy_candidatos:
             fuzzy_candidatos[fuzzy_key] = normalized
         elif fuzzy_candidatos[fuzzy_key] != normalized:
             fuzzy_candidatos[fuzzy_key] = None
 
+    exacto = {key: value for key, value in exacto_candidatos.items() if value is not None}
     fuzzy = {key: value for key, value in fuzzy_candidatos.items() if value is not None}
     arbol_ordenado = {key: sorted(values, key=slug_texto) for key, values in arbol.items()}
     return exacto, fuzzy, arbol_ordenado
