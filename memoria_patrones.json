@@ -59,7 +59,7 @@
       ]
     },
     "Shopify": {
-      "exitos": 9,
+      "exitos": 10,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -144,7 +144,7 @@
       ]
     },
     "PrestaShop": {
-      "exitos": 12,
+      "exitos": 13,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -322,7 +322,7 @@
       ]
     },
     "WooCommerce": {
-      "exitos": 33,
+      "exitos": 34,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 85,
+      "exitos": 86,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -557,13 +557,9 @@
       ]
     }
   },
-  "total_exitos": 183,
+  "total_exitos": 187,
   "anti_patrones": {
     "GENERAL": [
-      "No extraer marcas heurísticamente del nombre (split/regex), usar exclusivamente JSON-LD oficial o atributos estructurados reales.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, itemprop='brand') y nunca mediante heurísticas de texto sobre el nombre del producto.",
-      "Prohibido extraer marcas heurísticamente desde el título (split o palabras genéricas) en e-commerce; requerir siempre metadatos estructurados oficiales (JSON-LD o itemprop brand).",
-      "Prohibido extraer marca heurísticamente desde nombre o usar división de strings; la marca debe venir explícitamente estructurada de metadatos o atributos reales, de lo contrario retornar None.",
       "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto plano genéricas; la marca debe obtenerse estrictamente de metadatos estructurados (JSON-LD, meta tags específicos) o atributos oficiales, retornando None si ",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) y nunca inferirse del nombre del producto mediante split.",
       "Prohibido extraer la marca infiriéndola del nombre con split() o palabras genéricas; la marca debe venir explícitamente de metadatos fiables o estructura limpia, o retornar None si no existe.",
@@ -574,7 +570,11 @@
       "Prohibido extraer la marca infiriéndola del nombre con split()[0] o palabras genéricas; usar únicamente metadatos estructurados (JSON-LD, meta og:brand, atributos reales) y retornar None si no existe.",
       "Para plataformas WooCommerce con alta dispersión de maquetación, el sintetizador debe instruir explícitamente el respaldo mediante extracción de atributos en tablas de especificaciones técnicas (class='woocommerce-product-attributes-item') y metaetiquetas Open",
       "La marca debe extraerse exclusivamente de metadatos estructurados o selectores específicos, prohibiendo heurísticas basadas en el primer o último token del nombre.",
-      "Prohibir inferencia de marca basada en el primer token del nombre o palabras genéricas; requerir extracción exclusiva de metadatos estructurados o selectores específicos de marca."
+      "Prohibir inferencia de marca basada en el primer token del nombre o palabras genéricas; requerir extracción exclusiva de metadatos estructurados o selectores específicos de marca.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el nombre del producto.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD) o selectores específicos de marca, prohibiendo inferencias basadas en el primer token del nombre del producto.",
+      "Prohibido inferir marca desde el nombre del producto; solo extraer de campos estructurados (JSON-LD/meta/atributos) o devolver None.",
+      "Prohibido inferir marca desde el nombre del producto; extraer exclusivamente de metadatos estructurados (JSON-LD/meta) o atributos explícitos."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -605,7 +605,9 @@
       "Nunca usar fallbacks genéricos como 'Sin Marca' o 'Genérica'. Si la marca no se encuentra de forma fidedigna mediante selectores de marca o metadatos estructurados limpios, se debe extraer del bloque de detalles textuales específicos (como 'Editorial:' o 'Auto",
       "Los scrapers en tiendas tipo Tienda Nube deben buscar la marca en múltiples fuentes (JSON-LD, meta tags, clases específicas y texto plano con etiquetas 'Editorial:' o 'Autor:') y asegurar un fallback robusto sin utilizar marcas genéricas.",
       "Asegurar la validación robusta de EANs tanto en el nodo raíz de productos como en las estructuras de variantes JSON-LD de plataformas Tiendanube, garantizando scripts completos sin cortes de sintaxis.",
-      "Todo scraper generado debe utilizar collections.deque y diferenciar explícitamente entre appendleft (para fichas de producto) y append (para paginación o categorías)."
+      "Todo scraper generado debe utilizar collections.deque y diferenciar explícitamente entre appendleft (para fichas de producto) y append (para paginación o categorías).",
+      "Asegurar un fallback robusto para la marca extrayéndola explícitamente desde el título de la página, metadatos og:description o normalizando las claves de marca anidadas en JSON-LD.",
+      "Los scrapers orientados a plataformas Tienda Nube deben parsear exhaustivamente el objeto brand dentro del json-ld y la propiedad og:description para extraer la editorial o marca de forma robusta."
     ],
     "WooCommerce": [
       "Asegurar que los bloques de código entregados estén completos, cerrando todas las funciones y el bloque main correctamente sin cortes.",
@@ -655,10 +657,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T04:49:20.474403+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T05:14:00.308813+00:00",
   "reglas_evolutivas_globales": [
-    "El sistema autónomo demostró capacidad de auto-corrección mediante el Guardián, reintentando y reescribiendo scrapers, pero requiere un filtrado más estricto de los parámetros basura y de las categorías vacías para evitar bucles de visitas sin guardados.",
-    "La arquitectura de colas debe ser más granular. En el futuro, el generador de scrapers debería inyectar automáticamente una función de clasificación de URLs para decidir si una URL es 'ficha' o 'navegación' antes de entrar en la cola.",
     "La robustez ante la ausencia de marcas explícitas en esquemas JSON-LD fragmentados requiere múltiples capas de respaldo en el DOM y análisis de metadatos.",
     "La robustez del buscador de fichas mejora drásticamente cuando la estructura de colas prioriza la profundidad en productos y amplitud en listados.",
     "La robustez ante fallos de EAN mejora drásticamente al auditar los nodos específicos indicados en la radiografía compacta, asegurando la tasa de éxito del 100% en las pruebas de productos.",
@@ -681,6 +681,8 @@
     "La estructura de colas en los scrapers debe ser determinista. Al separar la prioridad, el sistema reduce el tiempo de inactividad y mejora la tasa de éxito al encontrar productos antes de agotar los límites de peticiones.",
     "La robustez ante fallos de extracción en plataformas predecibles como Tiendanube requiere parsear tanto los metadatos de marcas corporativas como las matrices de variantes con códigos de barras.",
     "El sistema escaló correctamente al Guadian y reintentó, pero al persistir la falta de marca en la URL de muestra proporcionada, se agotaron los intentos para ese dominio específico. El motor de síntesis requiere reforzar la extracción robusta de marcas en WooCommerce.",
-    "La robustez de los scrapers a medida requiere inspeccionar los nodos específicos indicados en nodos_marca_ean_html cuando los selectores estándar fallan."
+    "La robustez de los scrapers a medida requiere inspeccionar los nodos específicos indicados en nodos_marca_ean_html cuando los selectores estándar fallan.",
+    "Se ha actualizado el scraper para parsear de manera más resiliente la marca y la editorial desde los metadatos y el texto descriptivo estructurado.",
+    "La validación estricta de campos obligatorios garantiza una alta calidad de datos en la base de datos, eliminando la necesidad de marcas por defecto y forzando a mejorar los selectores específicos de extracción."
   ]
 }
