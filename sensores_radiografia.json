@@ -29,10 +29,10 @@
   "aprendizaje_fallos": {
     "GENERAL": {
       "OTHER": 4,
-      "STAGNATION": 7,
-      "ZERO_SAVED": 20,
-      "ultima_vez": "2026-12-15T22:01:51.937652+00:00",
-      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 567s)"
+      "STAGNATION": 8,
+      "ZERO_SAVED": 21,
+      "ultima_vez": "2026-12-15T22:07:44.056785+00:00",
+      "ultimo_detalle": "Estancado (+0 en 3 ciclos)"
     },
     "Shopify": {
       "SQLITE": 4,
@@ -41,22 +41,23 @@
       "ultimo_detalle": "Solo 4/10 válidos (rc=-9, timeout=True). SQLite: 4 filas (4 válidas)."
     },
     "PrestaShop": {
-      "SQLITE": 2,
+      "SQLITE": 5,
       "SYNTAX": 1,
-      "ultima_vez": "2026-12-15T21:59:20.724415+00:00",
+      "ultima_vez": "2026-12-15T22:05:53.412562+00:00",
       "EAN_NOT_FOUND": 1,
       "MISSING_BRAND": 3,
-      "PRIORITY_QUEUE": 2,
-      "ultimo_detalle": "EAN_REFERENCE_MISMATCH: la ficha debía extraer 7798123970098, pero devolvió ['7798074869304']."
+      "PRIORITY_QUEUE": 4,
+      "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     },
     "Tienda Nube": {
       "OTHER": 2,
       "SQLITE": 18,
-      "ultima_vez": "2026-12-15T21:26:12.374365+00:00",
+      "ultima_vez": "2026-12-15T22:08:49.372000+00:00",
       "BAD_CATEGORY": 6,
       "EAN_NOT_FOUND": 3,
       "MISSING_BRAND": 1,
-      "ultimo_detalle": "Solo 6/10 válidos (rc=0, timeout=False). SQLite: 6 filas (6 válidas)."
+      "PRIORITY_QUEUE": 2,
+      "ultimo_detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append()."
     },
     "WooCommerce": {
       "OTHER": 24,
@@ -72,12 +73,13 @@
     "A medida / Otro": {
       "OTHER": 12,
       "SQLITE": 15,
-      "ultima_vez": "2026-12-15T22:03:59.781098+00:00",
+      "PAGINATION": 3,
+      "ultima_vez": "2026-12-15T22:08:11.265135+00:00",
       "BAD_CATEGORY": 11,
       "EAN_NOT_FOUND": 7,
-      "MISSING_BRAND": 9,
-      "PRIORITY_QUEUE": 10,
-      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
+      "MISSING_BRAND": 11,
+      "PRIORITY_QUEUE": 12,
+      "ultimo_detalle": "NO_PAGINATION_SIGNAL: no se detecta lógica de paginación/sitemap en el AST."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -157,7 +159,8 @@
     "mod",
     "kategoria",
     "productslug",
-    "d"
+    "d",
+    "attribute"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
