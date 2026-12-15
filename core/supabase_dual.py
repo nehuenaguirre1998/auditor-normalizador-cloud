@@ -244,6 +244,57 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
     return total
 
 
+def marcar_productos_revision(filas: List[Dict[str, Any]]) -> int:
+    if not filas:
+        return 0
+    total = 0
+    for i in range(0, len(filas), 300):
+        chunk = filas[i : i + 300]
+        resp = sb_scrapers().rpc("marcar_productos_revision", {"p_items": chunk}).execute()
+        if not isinstance(resp.data, int):
+            raise RuntimeError("marcar_productos_revision debe devolver un entero.")
+        if resp.data != len(chunk):
+            raise RuntimeError(
+                f"No se pudieron poner todas las filas en revisión: solicitadas={len(chunk)}, actualizadas={resp.data}."
+            )
+        total += resp.data
+    return total
+
+
+def guardar_propuesta_scraper(
+    archivo: str, tienda: str, codigo: str, diagnostico: str, regla: str
+) -> bool:
+    identity = {"archivo": archivo, "tienda": tienda}
+    digest = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    clave = f"propuesta_scraper_{digest}"
+    payload = {
+        **identity,
+        "codigo_propuesto": codigo,
+        "diagnostico": diagnostico[:1000],
+        "regla_anti_patron": regla[:500],
+        "estado": "pendiente_revision",
+        "actualizado_en": datetime.now(timezone.utc).isoformat(),
+    }
+    tabla = sb_scrapers().table("pipeline_estado")
+    existente = tabla.select("payload").eq("clave", clave).limit(1).execute()
+    if existente.data:
+        estado = (existente.data[0].get("payload") or {}).get("estado")
+        if estado in {"aprobada", "rechazada"}:
+            return False
+    tabla.upsert(
+        {
+            "clave": clave,
+            "payload": payload,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        },
+        on_conflict="clave",
+        returning="minimal",
+    ).execute()
+    return True
+
+
 def liberar_productos_auditoria(filas: List[Dict[str, Any]]) -> int:
     if not filas:
         return 0
