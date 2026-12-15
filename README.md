@@ -2,7 +2,7 @@
 
 Auditor automático de productos provenientes de scrapers. Lee productos pendientes desde Supabase, normaliza marcas y categorías, extrae presentación/unidad, guarda los resultados y mantiene reglas evolutivas para mejorar los scrapers.
 
-> **Estado de esta documentación:** revisión estática del repositorio y de su configuración al 15-12-2026. Los hallazgos describen el código visible; las tablas, políticas RLS, funciones SQL/RPC y valores de Secrets de Supabase/GitHub no están versionados aquí y requieren validación en sus respectivos entornos.
+> **Estado:** esta rama contiene cambios de código, pruebas, CI y la migración `supabase/migrations/20261215_auditoria_queue_v2.sql`. La migración todavía debe aplicarse en Supabase Scrapers antes de fusionar o habilitar el worker. Las políticas RLS, la estructura real de producción y los Secrets no se pueden verificar desde el repositorio.
 
 ## 1. Qué hace el sistema
 
@@ -14,45 +14,45 @@ Responsabilidades principales:
 - Normalizar categorías contra un catálogo maestro de rubros y subcategorías.
 - Extraer presentación y unidad del nombre del producto mediante expresiones regulares.
 - Guardar la auditoría en lote mediante una función RPC de Supabase.
-- Registrar reglas de aprendizaje y, en ciertos casos, proponer/guardar parches de scrapers generados por Gemini.
+- Guardar propuestas de normalización y de código generadas por IA en estado `pendiente_revision`; no promoverlas automáticamente al catálogo maestro ni a los scrapers activos.
 - Enviar un resumen de ejecución a Telegram cuando está configurado.
 
 ## 2. Arquitectura y componentes
 
 | Componente | Responsabilidad |
 |---|---|
-| \`.github/workflows/auditor_cloud.yml\` | Programa la ejecución cada 25 minutos y permite ejecución manual. Instala Python 3.11, inyecta Secrets, ejecuta el worker y guarda los JSON de memoria en Git. |
+| \`.github/workflows/auditor_cloud.yml\` | Programa la ejecución cada 25 minutos, serializa corridas, inyecta Secrets, ejecuta el worker y persiste memoria; las propuestas de autoreparación se abren como PR solo después de compilación y tests. |
 | \`main_auditor.py\` | Orquesta la corrida, carga reglas, procesa lotes, arma el payload final, guarda resultados y envía el resumen. |
 | \`core/config.py\` | Lee variables de entorno y, para desarrollo local, carga el archivo \`.env\`. Define modelos Gemini, tamaños de lote y catálogos de valores basura. |
-| \`core/supabase_dual.py\` | Mantiene dos clientes Supabase: origen de scrapers y base maestra. Lee pendientes, carga/guarda reglas, llama la RPC de actualización y almacena estado/código de scrapers. |
+| \`core/supabase_dual.py\` | Mantiene dos clientes Supabase, reclama productos con lease, actualiza por ID + token de claim, pone casos inciertos en revisión y guarda propuestas pendientes en `pipeline_estado`. |
 | \`core/gemini_client.py\` | Crea clientes Gemini con API keys, rota claves/modelos, aplica cooldown ante cuotas, cachea respuestas temporalmente y registra uso de tokens. |
-| \`auditor/saneador_marcas.py\` | Resuelve marcas conocidas, agrupa marcas desconocidas, consulta Gemini y extrae marcas desde nombre/URL cuando la marca original parece ruido. |
-| \`auditor/normalizador_categorias.py\` | Aplica coincidencias exactas/fuzzy, clasifica grupos nuevos con Gemini y trata individualmente categorías ambiguas. Puede obtener breadcrumbs desde la URL del producto. |
+| \`auditor/saneador_marcas.py\` | Resuelve marcas aprobadas, evalúa salidas de Gemini con umbral de confianza y extrae evidencia desde JSON-LD/meta cuando existe; los resultados no concluyentes quedan sin clasificar. |
+| \`auditor/normalizador_categorias.py\` | Usa claves jerárquicas raw_cat1/raw_cat2/raw_cat3, rechaza colisiones, valida subcategorías contra el árbol aprobado, aplica confianza mínima y descarga breadcrumbs con límites anti-SSRF. |
 | \`auditor/extractor_unidad.py\` | Extrae presentación y unidad mediante regex. También contiene un validador GS1/EAN, que actualmente no está conectado al flujo principal. |
 | \`auditor/evolucion_memoria.py\` | Analiza métricas por tienda, actualiza memoria/anti-patrones y solicita a Gemini código de scraper corregido cuando detecta problemas. |
-| \`core/autoreparador.py\` | Ante una excepción crítica, solicita a Gemini un reemplazo localizado de código Python, hace backup temporal y comprueba que compile. |
+| \`core/autoreparador.py\` | Genera una propuesta JSON de parche con hashes base/propuesto; no modifica el código que está ejecutándose. Un workflow la aplica en un checkout temporal, ejecuta tests y abre PR si pasan. |
 
 ### Recorrido de una corrida
 
 1. GitHub Actions inicia el workflow por cron o por ejecución manual. El job usa Ubuntu, Python 3.11 y las dependencias de \`requirements.txt\`.
 2. El worker carga las reglas de categorías desde \`mapeo_categorias\`, las marcas desde \`mapeo_marcas\` y, si está configurada, una tabla de catálogo adicional.
-3. Lee hasta \`FILAS_POR_RONDA\` productos con \`auditado = false\` desde la tabla \`productos\` de Supabase Scrapers.
-4. **Marcas:** aplica primero el diccionario maestro; detecta valores evidentemente inválidos; agrupa valores desconocidos para que Gemini los valide; y, si el valor original es ruido, pide extraer una marca desde nombre y URL.
-5. **Categorías:** aplica reglas exactas o normalizadas; agrupa categorías nuevas y pide a Gemini mapearlas; y deriva casos ambiguos a clasificación individual, agregando pistas extraídas de la página cuando puede acceder a ella.
+3. Reclama hasta `FILAS_POR_RONDA` filas mediante `claim_productos_auditoria`, con `FOR UPDATE SKIP LOCKED`, token de claim y vencimiento del lease. La clave `id` identifica cada fila.
+4. **Marcas:** aplica el diccionario maestro aprobado; solicita veredictos estructurados con confianza; para valores ruidosos extrae evidencia desde JSON-LD/meta/itemprop y combina esa evidencia con el nombre. No usa la URL como si fuera evidencia de marca.
+5. **Categorías:** aplica reglas de tres niveles cuando existen; si falta raw_cat3 solo usa raw_cat1/raw_cat2 cuando todas sus variantes tienen el mismo destino. Gemini solo puede proponer subcategorías existentes, con confianza mínima; los resultados ambiguos quedan sin mapear.
 6. **Presentación/unidad:** ejecuta la extracción determinista sobre el nombre del producto.
-7. Arma un payload con marca, categorías, presentación y unidad, y llama a la RPC \`aplicar_auditoria_lote\` en bloques de 300 elementos.
-8. Calcula métricas por tienda. Si detecta una tasa elevada de datos sucios, puede pedir a Gemini un parche para el scraper y guardarlo en Supabase.
+7. Arma un payload por ID de fila y llama a la RPC `aplicar_auditoria_lote_v2` en bloques de 300. La RPC exige que el token de claim coincida y devuelve la cantidad realmente actualizada.
+8. Los productos sin marca/categoría validada pasan a `audit_status = review`. Las reglas y parches sugeridos por IA se guardan como propuestas pendientes en `pipeline_estado`; no reemplazan reglas ni código activos.
 9. Al terminar, envía un mensaje a Telegram si están configurados el token y el chat.
-10. Si cambiaron los archivos de memoria, el workflow hace commit y push de \`memoria_patrones.json\` y \`sensores_radiografia.json\`.
+10. Si cambian los archivos de memoria, el workflow los sincroniza al repositorio. El grupo concurrency evita corridas del mismo worker simultáneas.
 
 ### Tamaños y tiempos configurados
 
 - Frecuencia programada: cada 25 minutos.
 - Límite del job de GitHub Actions: 30 minutos.
 - Duración de procesamiento por defecto: 13 minutos, reservando aproximadamente 65 segundos para el cierre.
-- Productos leídos por ronda: 1.200 por defecto.
+- Productos reclamados por ronda: 1.200 por defecto; el RPC limita cada claim a 2.000.
 - Actualización Supabase: lotes de 300.
-- Gemini: timeout configurado de 55 segundos por solicitud.
+- Gemini: timeout HTTP del SDK de 55 segundos por solicitud; la caché distingue prompt, esquema JSON, modelo y configuración.
 - Modelos configurados: \`gemini-3.5-flash-lite\` y \`gemini-3.1-flash-lite\`. Ambos identificadores figuran en la documentación de modelos de Gemini consultada para esta revisión. Ver [Modelos de Gemini](https://ai.google.dev/gemini-api/docs/models).
 
 ## 3. Autenticación, credenciales y tokens
@@ -63,7 +63,7 @@ El repositorio es un worker backend. No se encontraron endpoints de login, contr
 
 ### GitHub Actions
 
-El workflow declara \`permissions: contents: write\` porque al final puede subir los JSON de memoria al repositorio. \`actions/checkout\` utiliza el token de ejecución de GitHub Actions para el checkout y deja credenciales disponibles para el \`git push\` del job.
+El workflow declara `contents: write` para sincronizar la memoria evolutiva y crear ramas/PRs de autoreparación; también usa `pull-requests: write`. `actions/checkout` persiste temporalmente las credenciales de `GITHUB_TOKEN` para el commit/push de memoria y la acción las limpia al finalizar. El código Python no lee ni imprime ese token.
 
 El código Python no lee ni administra ese token. No se observa un Personal Access Token hardcodeado en el repositorio. Conviene conservar permisos mínimos y evitar ampliar el permiso del workflow si no es necesario.
 
@@ -92,7 +92,7 @@ Las claves se pasan a \`genai.Client(api_key=...)\`. No hay OAuth ni refresh tok
 
 \`TELEGRAM_TOKEN\` (o el alias local \`TELEGRAM_BOT_TOKEN\`) y \`TELEGRAM_CHAT_ID\` se usan para enviar el resumen a \`sendMessage\`. El token se inserta en la ruta de la URL de Telegram. No existe login de usuario ni refresh token.
 
-**Mejora de seguridad:** evitar imprimir excepciones que puedan contener la URL completa y, por tanto, el token del bot. Registrar código HTTP, tipo de error y contexto saneado, nunca la URL autenticada.
+**Control implementado:** los errores de Telegram registran solo el tipo de excepción, no el texto que podría contener la URL autenticada ni el token del bot.
 
 ### Dónde se configuran
 
@@ -115,20 +115,20 @@ En GitHub Actions, los valores se inyectan como variables de entorno en el step 
 | \`TELEGRAM_CHAT_ID\` | No | Chat de destino. Se requiere junto con el token. |
 | \`TELEGRAM_BOT_TOKEN\` | No | Alias alternativo reconocido por el código local; no está declarado en el workflow actual. |
 | \`MAX_MINUTOS_CORRIDA\` | No | Duración máxima del worker; default 13. |
-| \`FILAS_POR_RONDA\` | No | Tamaño de lectura por ronda; default 1.200. |
+| `FILAS_POR_RONDA` | No | Tamaño del claim por ronda; default 1.200. |\n| `GEMINI_CONFIANZA_MINIMA` | No | Umbral de confianza declarado por Gemini; default 0.85. No es una probabilidad calibrada. |\n| `AUDIT_LEASE_SECONDS` | No | Vencimiento del reclamo de fila; default 2.700 segundos (45 minutos). |
 
 Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`.
 
 ## 5. Contrato esperado con Supabase
 
-El repositorio no incluye migraciones SQL ni definiciones de tablas. A partir de las consultas y escrituras del código, se esperan los siguientes objetos:
+El repositorio ahora incluye una migración versionada para la cola de auditoría. Los objetos de negocio heredados siguen dependiendo del esquema existente en Supabase. A partir de las consultas, RPC y escrituras se esperan los siguientes objetos:
 
 | Proyecto | Tabla/objeto | Campos o uso observado |
 |---|---|---|
-| Scrapers | \`productos\` | Lectura de \`ean,nombre,marca,cat1,cat2,url,tienda\`; filtro por \`auditado = false\`. La RPC recibe también \`marca_norm,norm_cat1,norm_cat2,presentacion,unidad\`. |
-| Scrapers | RPC \`aplicar_auditoria_lote\` | Recibe el parámetro \`p_items\`. Su SQL y la definición exacta de actualización no están en este repositorio. |
-| Scrapers | \`pipeline_estado\` | Guarda \`clave,payload,updated_at\`; se usa para memoria y sensores. |
-| Scrapers | \`scrapers_codigo\` | Guarda \`archivo,codigo,updated_at\`; se usa para recuperar y guardar código de scrapers. |
+| Scrapers | `productos` | Requiere `id` único; conserva `auditado`, `ean,nombre,marca,cat1,cat2,url,tienda` y campos de salida `marca_norm,norm_cat1,norm_cat2,presentacion,unidad`. La migración agrega `audit_status,audit_claim_token,audit_claimed_at,audit_review_reason`. Si existe `cat3`, se usa como tercer nivel de origen. |
+| Scrapers | RPCs de auditoría v2 | `claim_productos_auditoria`, `aplicar_auditoria_lote_v2`, `marcar_productos_revision` y `release_productos_auditoria`; definidas en la migración. Exigen permisos `service_role`. |
+| Scrapers | `pipeline_estado` | Guarda `clave,payload,updated_at`; contiene memoria/sensores y propuestas IA `pendiente_revision` de marca, categoría y código de scraper. |
+| Scrapers | `scrapers_codigo` | Se usa como fuente de lectura del código actual para analizar scrapers. Esta rama no escribe código generado directamente en esta tabla. |
 | Maestro | \`mapeo_categorias\` | Lee \`raw_cat1,raw_cat2,raw_cat3,norm_cat1,norm_cat2,estado\`; filtra \`estado = mapeado\`. Hace upsert con conflicto en \`raw_cat1,raw_cat2,raw_cat3\`. |
 | Maestro | \`mapeo_marcas\` | Lee \`raw_marca,norm_marca,accion\`; escribe con upsert sobre \`raw_marca\`. |
 | Maestro | tabla definida por \`MAESTRO_TABLA_CATALOGO\` | Lee hasta 5.000 valores de la columna \`marca\`. |
