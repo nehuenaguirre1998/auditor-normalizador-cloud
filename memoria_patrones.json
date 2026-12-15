@@ -549,8 +549,6 @@
   "total_exitos": 166,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido extraer marcas heurísticamente desde la primera palabra del nombre o strings genéricos; la marca debe venir explícitamente de metadatos o atributos oficiales.",
-      "Nunca extraer marcas de la primera palabra del nombre del producto ni de strings genéricos; si no hay marca en metadatos confiables, retornar None.",
       "Prohibido extraer la marca infiriéndola del nombre o de la primera palabra; extraer únicamente de JSON-LD, metaetiquetas o atributos explícitos, descartando valores genéricos.",
       "Prohibido extraer la marca infiriéndola del nombre del producto (ej: split()[0]); usar exclusivamente metadatos estructurados (JSON-LD, meta, atributos) o retornar None si no está explícita.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta/atributos) y nunca inferirse del nombre del producto mediante split().",
@@ -563,7 +561,9 @@
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, itemprop='brand') y nunca mediante heurísticas de texto sobre el nombre del producto.",
       "Prohibido extraer marcas heurísticamente desde el título (split o palabras genéricas) en e-commerce; requerir siempre metadatos estructurados oficiales (JSON-LD o itemprop brand).",
       "Prohibido extraer marca heurísticamente desde nombre o usar división de strings; la marca debe venir explícitamente estructurada de metadatos o atributos reales, de lo contrario retornar None.",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto plano genéricas; la marca debe obtenerse estrictamente de metadatos estructurados (JSON-LD, meta tags específicos) o atributos oficiales, retornando None si "
+      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas de texto plano genéricas; la marca debe obtenerse estrictamente de metadatos estructurados (JSON-LD, meta tags específicos) o atributos oficiales, retornando None si ",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) y nunca inferirse del nombre del producto mediante split.",
+      "Prohibido extraer la marca infiriéndola del nombre con split() o palabras genéricas; la marca debe venir explícitamente de metadatos fiables o estructura limpia, o retornar None si no existe."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -644,7 +644,7 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T04:02:07.017954+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T04:08:10.702042+00:00",
   "reglas_evolutivas_globales": [
     "La robustez ante fallos de marcas no estructuradas requiere respaldar la búsqueda con regex sobre los nodos de texto de origen y fabricante.",
     "El sistema ha demostrado resiliencia al escalar el error al Guardián y reintentar la generación. Se debe asegurar que el prompt de generación enfatice la prohibición de asignaciones encadenadas y el manejo estricto de campos nulos.",
