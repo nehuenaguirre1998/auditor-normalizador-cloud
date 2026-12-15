@@ -1,4 +1,3 @@
-import json
 import os
 import re
 import traceback
@@ -9,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from core.config import BASE_DIR
 from core.gemini_client import consultar_gemini
-from core.supabase_dual import guardar_estado_scrapers
+from core.supabase_dual import cargar_estado_scrapers, guardar_estado_scrapers
 
 
 class ParcheAutoreparacion(BaseModel):
@@ -20,13 +19,13 @@ class ParcheAutoreparacion(BaseModel):
 
 
 def _identificar_archivo_fallo(tb_texto: str) -> Optional[str]:
-    rutas = re.findall(r'File "([^"]+\\.py)"', tb_texto)
+    rutas = re.findall(r'File "([^"]+\.py)"', tb_texto)
     base = os.path.realpath(BASE_DIR)
     for ruta in reversed(rutas):
         absoluta = os.path.realpath(ruta)
         try:
             if os.path.commonpath((base, absoluta)) == base and os.path.isfile(absoluta):
-                return os.path.relpath(absoluta, base).replace("\\\\", "/")
+                return os.path.relpath(absoluta, base).replace("\\", "/")
         except ValueError:
             continue
     return None
@@ -40,7 +39,8 @@ def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
         return False, "No se identificó un archivo local seguro en el traceback."
 
     ruta_abs = os.path.realpath(os.path.join(BASE_DIR, archivo_rel))
-    if os.path.commonpath((os.path.realpath(BASE_DIR), ruta_abs)) != os.path.realpath(BASE_DIR):
+    base = os.path.realpath(BASE_DIR)
+    if os.path.commonpath((base, ruta_abs)) != base:
         return False, "La ruta del archivo queda fuera del repositorio."
 
     try:
@@ -87,22 +87,13 @@ def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
         "estado": "pendiente_revision",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-    estado = guardar_estado_scrapers
-    # Guardar la propuesta en la tabla de estado existente. No ejecutar ni
-    # sobrescribir el archivo original: la corrida continuará fallando de forma
-    # explícita hasta que el cambio sea revisado y desplegado.
-    try:
-        from core.supabase_dual import cargar_estado_scrapers
-
-        actuales = cargar_estado_scrapers("propuestas_autoreparacion") or {}
-        items = actuales.get("items", []) if isinstance(actuales, dict) else []
-        items.append(propuesta)
-        estado("propuestas_autoreparacion", {"version": 1, "items": items[-20:]})
-    except Exception as error:
-        return False, (
-            f"Se generó una propuesta local no aplicada, pero no se pudo guardar "
-            f"en pipeline_estado ({type(error).__name__})."
-        )
+    actuales = cargar_estado_scrapers("propuestas_autoreparacion") or {}
+    items = actuales.get("items", []) if isinstance(actuales, dict) else []
+    items.append(propuesta)
+    guardar_estado_scrapers(
+        "propuestas_autoreparacion",
+        {"version": 1, "items": items[-20:]},
+    )
 
     return False, (
         f"Propuesta de reparación guardada para revisión: {archivo_rel} "
