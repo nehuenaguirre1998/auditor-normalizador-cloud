@@ -33,7 +33,7 @@ begin
         from pg_index as idx
         join pg_attribute as att
           on att.attrelid = idx.indrelid
-         and att.attnum = any(idx.indkey)
+         and idx.indkey[0] = att.attnum
         where idx.indrelid = 'public.productos'::regclass
           and idx.indisunique
           and idx.indisvalid
