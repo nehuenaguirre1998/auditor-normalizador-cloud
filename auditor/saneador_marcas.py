@@ -1,7 +1,7 @@
 import json
 import re
 from collections import defaultdict
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Literal, Tuple
 
 from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
@@ -18,7 +18,7 @@ _MARCA_MAX_CHARS = 100
 
 class VeredictoGrupoMarca(BaseModel):
     id: int
-    accion: str
+    accion: Literal["VALIDA", "EXTRAER_DE_NOMBRE"]
     marca_canonica: str = ""
     confianza: float = Field(default=0.0, ge=0.0, le=1.0)
     motivo: str = ""
@@ -174,9 +174,18 @@ def auditar_y_normalizar_marcas(
         )
         raw, _ = consultar_gemini(prompt, schema_cls=PlanGruposMarcas)
         plan = PlanGruposMarcas.model_validate_json(raw)
+        counts: Dict[int, int] = defaultdict(int)
+        for verdict in plan.veredictos:
+            counts[verdict.id] += 1
+        duplicate_ids = {group_id for group_id, count in counts.items() if count > 1}
         seen = set()
         for verdict in plan.veredictos:
-            if verdict.id < 0 or verdict.id >= len(batch) or verdict.id in seen:
+            if (
+                verdict.id < 0
+                or verdict.id >= len(batch)
+                or verdict.id in seen
+                or verdict.id in duplicate_ids
+            ):
                 continue
             seen.add(verdict.id)
             raw_brand, items = batch[verdict.id]
