@@ -255,7 +255,11 @@ def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
         return 0
     pendientes = estado.get("items", [])
     if not isinstance(pendientes, list):
-        pendientes = []
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] La lista de propuestas no es válida; se omite la escritura.",
+            flush=True,
+        )
+        return 0
 
     existentes = {
         (
