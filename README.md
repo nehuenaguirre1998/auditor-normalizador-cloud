@@ -116,8 +116,9 @@ En GitHub Actions, los valores se inyectan como variables de entorno en el step 
 | \`TELEGRAM_BOT_TOKEN\` | No | Alias alternativo reconocido por el código local; no está declarado en el workflow actual. |
 | \`MAX_MINUTOS_CORRIDA\` | No | Duración máxima del worker; default 13. |
 | \`FILAS_POR_RONDA\` | No | Tamaño de lectura por ronda; default 1.200. |
+| \`AUTO_APLICAR_RESULTADOS_IA\` | No | Default `false`: decisiones nuevas de Gemini quedan pendientes de revisión. Habilitar solo tras calibrar precisión y validar PK/RPC en staging. |
 
-Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`.
+Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`. `AUTO_APLICAR_RESULTADOS_IA` se interpreta como `false` salvo que se establezca explícitamente a `true`, `1`, `yes`, `si`, `sí` u `on`. En GitHub Actions se lee de la variable de repositorio del mismo nombre y su fallback también es `false`.
 
 ## 5. Contrato esperado con Supabase
 
