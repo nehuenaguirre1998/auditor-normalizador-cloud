@@ -118,7 +118,7 @@ def registrar_aprendizaje_y_parchear_scrapers(
         try:
             raw_j, _ = consultar_gemini(prompt, schema_cls=ParcheScraperPreventivo)
             parche = ParcheScraperPreventivo.model_validate_json(raw_j)
-            if parche.regla_anti_patron.strip():
+            if parche.confianza >= GEMINI_CONFIANZA_MINIMA and parche.regla_anti_patron.strip():
                 anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
 
             if (
