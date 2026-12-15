@@ -145,7 +145,10 @@ if __name__ == "__main__":
             ejecutar_auditoria_cloud()
             break
         except Exception as exc:
-            print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
+            print(
+                f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {type(exc).__name__}",
+                flush=True,
+            )
             if intento == 0:
                 ok, detalle = intentar_autoreparacion(exc)
                 print(f"[AUTOREPAIR] {detalle}", flush=True)
