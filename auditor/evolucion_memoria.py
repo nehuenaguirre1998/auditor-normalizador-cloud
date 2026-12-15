@@ -6,9 +6,7 @@ from typing import Any, Dict, List
 
 from pydantic import BaseModel, Field
 
-from core.config import GEMINI_CONFIANZA_MINIMA
-
-from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
+from core.config import GEMINI_CONFIANZA_MINIMA, MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import (
     cargar_estado_scrapers,
@@ -66,7 +64,6 @@ def registrar_aprendizaje_y_parchear_scrapers(
         "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
         "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     ]
-    anti_nuevos: List[str] = []
 
     tiendas_problematicas: List[Dict[str, Any]] = []
     todas_tiendas = set(stats_marcas_tienda.keys()) | set(stats_cats_tienda.keys())
@@ -118,9 +115,6 @@ def registrar_aprendizaje_y_parchear_scrapers(
         try:
             raw_j, _ = consultar_gemini(prompt, schema_cls=ParcheScraperPreventivo)
             parche = ParcheScraperPreventivo.model_validate_json(raw_j)
-            if parche.confianza >= GEMINI_CONFIANZA_MINIMA and parche.regla_anti_patron.strip():
-                anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
-
             if (
                 parche.requiere_parche
                 and parche.confianza >= GEMINI_CONFIANZA_MINIMA
@@ -147,13 +141,6 @@ def registrar_aprendizaje_y_parchear_scrapers(
     for rb in reglas_nuevas:
         if rb not in glob_list:
             glob_list.append(rb)
-            cambio = True
-
-    anti_gen = mem_fresca.setdefault("anti_patrones", {}).setdefault("GENERAL", [])
-    for ap in anti_nuevos:
-        if ap not in anti_gen:
-            anti_gen.append(ap)
-            mem_fresca["anti_patrones"]["GENERAL"] = anti_gen[-15:]
             cambio = True
 
     if cambio or acciones_realizadas:
