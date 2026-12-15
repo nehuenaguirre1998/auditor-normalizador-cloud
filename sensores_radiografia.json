@@ -16,20 +16,29 @@
     "sku": 7,
     "gtin": 13,
     "spec": 6,
-    "brand": 12,
+    "brand": 18,
     "ficha": 6,
-    "marca": 12,
+    "marca": 18,
     "codigo": 11,
     "barcode": 12,
     "atributo": 6,
-    "fabricante": 10,
-    "manufacturer": 10
+    "fabricante": 16,
+    "manufacturer": 16
   },
   "aprendizaje_fallos": {
     "GENERAL": {
-      "OTHER": 1,
-      "ultima_vez": "2026-12-15T19:31:51.837242+00:00",
-      "ultimo_detalle": "CAIDO_PREMATURO (1 guardadas)"
+      "OTHER": 2,
+      "STAGNATION": 1,
+      "ZERO_SAVED": 2,
+      "ultima_vez": "2026-12-15T19:45:05.439932+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 52349s)"
+    },
+    "PrestaShop": {
+      "SQLITE": 1,
+      "SYNTAX": 1,
+      "ultima_vez": "2026-12-15T19:45:43.832656+00:00",
+      "MISSING_BRAND": 3,
+      "ultimo_detalle": "Solo 7/10 válidos (rc=-9, timeout=True). SQLite: 7 filas (7 válidas)."
     },
     "Tienda Nube": {
       "OTHER": 1,
@@ -39,10 +48,13 @@
       "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
     },
     "WooCommerce": {
+      "OTHER": 5,
+      "SQLITE": 1,
       "SYNTAX": 1,
-      "ultima_vez": "2026-12-15T19:33:40.657138+00:00",
-      "MISSING_BRAND": 1,
-      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
+      "ultima_vez": "2026-12-15T19:47:51.745137+00:00",
+      "MISSING_BRAND": 4,
+      "PRIORITY_QUEUE": 2,
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     },
     "A medida / Otro": {
       "OTHER": 4,
@@ -51,7 +63,7 @@
       "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     }
   },
-  "corridas_analizadas": 239,
+  "corridas_analizadas": 241,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 8,
@@ -101,12 +113,31 @@
     "session_id",
     "debug",
     "item",
-    "detalle"
+    "detalle",
+    "product_cat",
+    "filter_brand",
+    "id_currency",
+    "back",
+    "controller",
+    "submitcurrency",
+    "r"
   ],
   "presupuesto_caracteres": {
     "json_ld_max": 1400,
-    "max_nodos_clave": 8,
-    "ventana_ean_radio": 560,
-    "max_links_internos": 20
+    "max_nodos_clave": 12,
+    "ventana_ean_radio": 600,
+    "max_links_internos": 35
+  },
+  "fuentes_exitosas_por_plataforma": {
+    "PrestaShop": {
+      "JSON-LD": 1,
+      "META_TAGS": 1,
+      "BREADCRUMBS": 1
+    },
+    "WooCommerce": {
+      "JSON-LD": 1,
+      "META_TAGS": 1,
+      "BREADCRUMBS": 1
+    }
   }
 }
