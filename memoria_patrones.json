@@ -322,7 +322,7 @@
       ]
     },
     "WooCommerce": {
-      "exitos": 36,
+      "exitos": 37,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 87,
+      "exitos": 88,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -557,7 +557,7 @@
       ]
     }
   },
-  "total_exitos": 191,
+  "total_exitos": 193,
   "anti_patrones": {
     "GENERAL": [
       "Para plataformas WooCommerce con alta dispersión de maquetación, el sintetizador debe instruir explícitamente el respaldo mediante extracción de atributos en tablas de especificaciones técnicas (class='woocommerce-product-attributes-item') y metaetiquetas Open",
@@ -573,8 +573,8 @@
       "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados (JSON-LD/Meta).",
       "La marca debe extraerse exclusivamente de campos estructurados (JSON-LD, meta, atributos) y nunca inferirse del nombre del producto mediante split.",
       "Para tiendas Magento y plataformas personalizadas complejas, asegurar que la extracción de metadatos priorice JSON-LD y microdatos estructurados antes de recurrir a selectores CSS genéricos.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) o selectores específicos, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
-      "Prohibir la inferencia de marca desde el nombre del producto; validar marcas exclusivamente mediante JSON-LD, meta tags o atributos estructurados."
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/Meta) y nunca inferirse del nombre del producto; las categorías deben filtrarse eliminando términos genéricos y normalizarse a 2 niveles.",
+      "Prohibir inferencia de marca desde el primer token del nombre; validar marca exclusivamente mediante JSON-LD o metadatos estructurados."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -632,7 +632,6 @@
       "En plataformas WooCommerce, asegurar un respaldo robusto para la marca extrayéndola tanto de los bloques JSON-LD como de las migas de pan (breadcrumbs) o etiquetas de metadatos específicos del tema de la tienda cuando las clases estándar de marca no estén pres"
     ],
     "A medida / Otro": [
-      "Asegurar un sistema de respaldo robusto para el nombre del producto en scrapers a medida, priorizando meta tags (og:title) y h1 en caso de que el JSON-LD esté incompleto o truncado.",
       "Todo scraper generado debe evaluar si una URL corresponde a una ficha de producto para aplicar appendleft, y reservar append para los enlaces de paginación y navegación general.",
       "Asegurar siempre la robustez en la extracción de marca mediante respaldos adicionales en metadatos y selectores normalizados específicos del sitio.",
       "Siempre validar múltiples selectores CSS alternativos para marca y nombre de producto cuando la estructura JSON-LD no esté completamente garantizada o estandarizada en plataformas a medida.",
@@ -646,7 +645,8 @@
       "Cuando la radiografía muestre ausencia de JSON-LD y de meta tags, implementar heurísticas robustas basadas en expresiones regulares sobre el texto plano de la página o bloques específicos para extraer tanto el nombre, como el EAN y la marca (o deducirla del tí",
       "Nunca asignar 'General' u otros valores genéricos estáticos como categoría; si no se detectan categorías reales en el sitio, derivar cat1 y cat2 a partir del nombre del producto, la marca o la ruta de la URL.",
       "En plataformas a medida con formato tabular y de texto plano, la marca debe extraerse limpiando tokens específicos de la línea de descripción donde aparece el EAN (por ejemplo, omitiendo la primera palabra si es un código de sucursal o texto auxiliar).",
-      "Siempre que el JSON-LD o los metadatos carezcan de marca y el DOM exponga pestañas o bloques con identificadores como 'fabricante' o 'manufacturer', se debe buscar el texto asociado dentro de dichos nodos."
+      "Siempre que el JSON-LD o los metadatos carezcan de marca y el DOM exponga pestañas o bloques con identificadores como 'fabricante' o 'manufacturer', se debe buscar el texto asociado dentro de dichos nodos.",
+      "En scrapers de plataformas a medida, el selector del nombre del producto debe ser más resiliente, buscando primero en elementos de texto descriptivos dentro del bloque contenedor del producto o aplicando un respaldo sobre el título general de la página en caso"
     ],
     "Next.js / React": [
       "En sitios construidos con Next.js o React que carecen de etiquetas meta semanticas de marca o clases HTML estandarizadas, el extractor debe implementar respaldos basados en patrones de nomenclatura del producto (ej. extrayendo la primera palabra o marca conoci",
@@ -662,9 +662,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T05:40:35.121825+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T05:58:04.493329+00:00",
   "reglas_evolutivas_globales": [
-    "Los portales mayoristas o de distribuidores locales a menudo sirven páginas HTML rudimentarias generadas mediante scripts PHP antiguos donde la información reside exclusivamente en etiquetas estructurales simples o texto plano. El parser debe ser más flexible capturando marcas de",
     "Mejorar la robustez en la extracción de metadatos categóricos garantiza que los catálogos mantengan una taxonomía limpia y libre de valores comodín no deseados.",
     "La robustez ante estructuras no estandarizadas requiere parsers flexibles pero estrictos con la regla de no admitir marcas genéricas falsas.",
     "PROHIBIDO extraer 'marca' tomando la primera palabra del título/nombre (ej. 'Gaseosa', 'Pack', 'Oferta'); usar solo JSON-LD, meta tags o atributos reales de marca.",
@@ -688,6 +687,7 @@
     "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado.",
     "El sistema autónomo escaló correctamente al guardián e intentó múltiples correcciones, evidenciando la necesidad de robustecer las instrucciones base del sintetizador para plataformas Magento.",
     "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis.",
-    "Se mantiene la robustez del crawler respetando las estructuras de colas con appendleft y append, garantizando la compatibilidad con el pipeline central y el cumplimiento de las restricciones de EAN y marcas."
+    "Se mantiene la robustez del crawler respetando las estructuras de colas con appendleft y append, garantizando la compatibilidad con el pipeline central y el cumplimiento de las restricciones de EAN y marcas.",
+    "La robustez ante sitios web personalizados requiere múltiples alternativas de extracción de nombre y marca, evitando depender exclusivamente de una sola clase CSS que pueda variar entre secciones."
   ]
 }
