@@ -228,7 +228,7 @@
       ]
     },
     "Tienda Nube": {
-      "exitos": 22,
+      "exitos": 23,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -322,7 +322,7 @@
       ]
     },
     "WooCommerce": {
-      "exitos": 34,
+      "exitos": 36,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -407,7 +407,7 @@
       ]
     },
     "A medida / Otro": {
-      "exitos": 86,
+      "exitos": 87,
       "patrones": [
         {
           "fecha": "2026-12-14",
@@ -557,12 +557,9 @@
       ]
     }
   },
-  "total_exitos": 187,
+  "total_exitos": 191,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido extraer la marca infiriéndola de la primera palabra del título si no está explícitamente estructurada en JSON-LD, metadatos o atributos oficiales; retornar None si falta.",
-      "Prohibido extraer la marca infiriéndola del primer token del nombre o de palabras genéricas (Pack, Oferta, Gaseosa); si no existe marca explícita, retornar None.",
-      "Prohibido extraer la marca infiriéndola del nombre con split()[0] o palabras genéricas; usar únicamente metadatos estructurados (JSON-LD, meta og:brand, atributos reales) y retornar None si no existe.",
       "Para plataformas WooCommerce con alta dispersión de maquetación, el sintetizador debe instruir explícitamente el respaldo mediante extracción de atributos en tablas de especificaciones técnicas (class='woocommerce-product-attributes-item') y metaetiquetas Open",
       "La marca debe extraerse exclusivamente de metadatos estructurados o selectores específicos, prohibiendo heurísticas basadas en el primer o último token del nombre.",
       "Prohibir inferencia de marca basada en el primer token del nombre o palabras genéricas; requerir extracción exclusiva de metadatos estructurados o selectores específicos de marca.",
@@ -574,7 +571,10 @@
       "No inferir marca desde el nombre del producto; si no existe en metadatos estructurados, asignar None explícitamente.",
       "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags, atributos específicos) y nunca inferirse del nombre del producto.",
       "Prohibir la inferencia de marca basada en el primer token del nombre del producto; requerir validación estricta contra metadatos estructurados (JSON-LD/Meta).",
-      "La marca debe extraerse exclusivamente de campos estructurados (JSON-LD, meta, atributos) y nunca inferirse del nombre del producto mediante split."
+      "La marca debe extraerse exclusivamente de campos estructurados (JSON-LD, meta, atributos) y nunca inferirse del nombre del producto mediante split.",
+      "Para tiendas Magento y plataformas personalizadas complejas, asegurar que la extracción de metadatos priorice JSON-LD y microdatos estructurados antes de recurrir a selectores CSS genéricos.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta) o selectores específicos, prohibiendo inferencias basadas en el primer token del nombre o palabras genéricas.",
+      "Prohibir la inferencia de marca desde el nombre del producto; validar marcas exclusivamente mediante JSON-LD, meta tags o atributos estructurados."
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -610,7 +610,9 @@
       "Asegurar la validación robusta de EANs tanto en el nodo raíz de productos como en las estructuras de variantes JSON-LD de plataformas Tiendanube, garantizando scripts completos sin cortes de sintaxis.",
       "Todo scraper generado debe utilizar collections.deque y diferenciar explícitamente entre appendleft (para fichas de producto) y append (para paginación o categorías).",
       "Asegurar un fallback robusto para la marca extrayéndola explícitamente desde el título de la página, metadatos og:description o normalizando las claves de marca anidadas en JSON-LD.",
-      "Los scrapers orientados a plataformas Tienda Nube deben parsear exhaustivamente el objeto brand dentro del json-ld y la propiedad og:description para extraer la editorial o marca de forma robusta."
+      "Los scrapers orientados a plataformas Tienda Nube deben parsear exhaustivamente el objeto brand dentro del json-ld y la propiedad og:description para extraer la editorial o marca de forma robusta.",
+      "Los scrapers generados para Tienda Nube deben validar de forma estricta los bloques JSON inline y JSON-LD, asegurando el cumplimiento de la estructura completa del script y el uso de appendleft/append en la cola.",
+      "Todo scraper en plataformas Tienda Nube debe extraer la marca priorizando el bloque JSON-LD con type Product/Organization y respaldarse en las etiquetas OpenGraph o el nombre de la tienda antes de validar el retorno."
     ],
     "WooCommerce": [
       "Asegurar que los bloques de código entregados estén completos, cerrando todas las funciones y el bloque main correctamente sin cortes.",
@@ -660,11 +662,8 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T05:26:47.367287+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T05:40:35.121825+00:00",
   "reglas_evolutivas_globales": [
-    "Garantizar una estrategia BFS/DFS híbrida con colas de doble terminación optimiza el rendimiento y acelera la recolección de productos válidos.",
-    "La robustez de los scrapers autónomos depende directamente de la diversidad de fuentes de descubrimiento (sitemaps, menús categóricos y paginación en listados), garantizando la persistencia exacta en SQLite y cumpliendo estrictamente con las normativas de validación de marcas y E",
-    "La robustez ante cortes de código en la síntesis inicial se mitiga validando que la estructura sintáctica del archivo final cierre todos sus bloques y bucles antes de su despliegue.",
     "Los portales mayoristas o de distribuidores locales a menudo sirven páginas HTML rudimentarias generadas mediante scripts PHP antiguos donde la información reside exclusivamente en etiquetas estructurales simples o texto plano. El parser debe ser más flexible capturando marcas de",
     "Mejorar la robustez en la extracción de metadatos categóricos garantiza que los catálogos mantengan una taxonomía limpia y libre de valores comodín no deseados.",
     "La robustez ante estructuras no estandarizadas requiere parsers flexibles pero estrictos con la regla de no admitir marcas genéricas falsas.",
@@ -686,6 +685,9 @@
     "La validación estricta de campos obligatorios garantiza una alta calidad de datos en la base de datos, eliminando la necesidad de marcas por defecto y forzando a mejorar los selectores específicos de extracción.",
     "La robustez ante plataformas Magento mejora notablemente al respaldar la extracción de EANs mediante expresiones regulares sobre bloques de texto de atributos logísticos y la revisión de selectores CSS específicos de tablas de especificaciones.",
     "La robustez del parser aumenta considerablemente al añadir selectores específicos por plataforma CMS detectada en la radiografía inicial.",
-    "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado."
+    "La robustez ante plataformas estandarizadas como Magento requiere redundancia en selectores CSS y parsing de tablas de características técnicas (como Línea y EAN), garantizando que ningún producto válido sea descartado.",
+    "El sistema autónomo escaló correctamente al guardián e intentó múltiples correcciones, evidenciando la necesidad de robustecer las instrucciones base del sintetizador para plataformas Magento.",
+    "Se optimizó el script completo para cumplir rigurosamente con los argumentos de línea de comandos, las reglas de colecciones (deque), la validación estricta de EAN y la prevención de fallos de sintaxis.",
+    "Se mantiene la robustez del crawler respetando las estructuras de colas con appendleft y append, garantizando la compatibilidad con el pipeline central y el cumplimiento de las restricciones de EAN y marcas."
   ]
 }
