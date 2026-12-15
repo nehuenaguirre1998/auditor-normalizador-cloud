@@ -29,7 +29,7 @@ Responsabilidades principales:
 | \`auditor/saneador_marcas.py\` | Resuelve marcas aprobadas, evalúa salidas de Gemini con umbral de confianza y extrae evidencia desde JSON-LD/meta cuando existe; los resultados no concluyentes quedan sin clasificar. |
 | \`auditor/normalizador_categorias.py\` | Usa claves jerárquicas raw_cat1/raw_cat2/raw_cat3, rechaza colisiones, valida subcategorías contra el árbol aprobado, aplica confianza mínima y descarga breadcrumbs con límites anti-SSRF. |
 | \`auditor/extractor_unidad.py\` | Extrae presentación y unidad mediante regex. También contiene un validador GS1/EAN, que actualmente no está conectado al flujo principal. |
-| \`auditor/evolucion_memoria.py\` | Analiza métricas por tienda, actualiza memoria/anti-patrones y solicita a Gemini código de scraper corregido cuando detecta problemas. |
+| \`auditor/evolucion_memoria.py\` | Analiza métricas por tienda, mantiene reglas preventivas deterministas y guarda propuestas de código/reglas sugeridas por Gemini para revisión humana. |
 | \`core/autoreparador.py\` | Genera una propuesta JSON de parche con hashes base/propuesto; no modifica el código que está ejecutándose. Un workflow la aplica en un checkout temporal, ejecuta tests y abre PR si pasan. |
 
 ### Recorrido de una corrida
@@ -65,7 +65,7 @@ El repositorio es un worker backend. No se encontraron endpoints de login, contr
 
 El workflow declara `contents: write` para sincronizar la memoria evolutiva y crear ramas/PRs de autoreparación; también usa `pull-requests: write`. `actions/checkout` persiste temporalmente las credenciales de `GITHUB_TOKEN` para el commit/push de memoria y la acción las limpia al finalizar. El código Python no lee ni imprime ese token.
 
-El código Python no lee ni administra ese token. No se observa un Personal Access Token hardcodeado en el repositorio. Conviene conservar permisos mínimos y evitar ampliar el permiso del workflow si no es necesario.
+No se observa un Personal Access Token hardcodeado en el repositorio. Conviene conservar permisos mínimos y evitar ampliar el permiso del workflow si no es necesario.
 
 ### Supabase Scrapers y Supabase Maestro
 
@@ -131,8 +131,8 @@ El repositorio ahora incluye una migración versionada para la cola de auditorí
 | Scrapers | RPCs de auditoría v2 | `claim_productos_auditoria`, `aplicar_auditoria_lote_v2`, `marcar_productos_revision` y `release_productos_auditoria`; definidas en la migración. Exigen permisos `service_role`. |
 | Scrapers | `pipeline_estado` | Guarda `clave,payload,updated_at`; contiene memoria/sensores y propuestas IA `pendiente_revision` de marca, categoría y código de scraper. |
 | Scrapers | `scrapers_codigo` | Se usa como fuente de lectura del código actual para analizar scrapers. Esta rama no escribe código generado directamente en esta tabla. |
-| Maestro | \`mapeo_categorias\` | Lee \`raw_cat1,raw_cat2,raw_cat3,norm_cat1,norm_cat2,estado\`; filtra \`estado = mapeado\`. Hace upsert con conflicto en \`raw_cat1,raw_cat2,raw_cat3\`. |
-| Maestro | \`mapeo_marcas\` | Lee \`raw_marca,norm_marca,accion\`; escribe con upsert sobre \`raw_marca\`. |
+| Maestro | \`mapeo_categorias\` | Solo lectura en este worker: lee \`raw_cat1,raw_cat2,raw_cat3,norm_cat1,norm_cat2,estado\` y filtra \`estado = mapeado\`. Las propuestas nuevas se guardan aparte. |
+| Maestro | \`mapeo_marcas\` | Solo lectura en este worker: lee \`raw_marca,norm_marca,accion\`. Las marcas sugeridas por IA quedan pendientes y no se escriben aquí automáticamente. |
 | Maestro | tabla definida por \`MAESTRO_TABLA_CATALOGO\` | Lee hasta 5.000 valores de la columna \`marca\`. |
 
 Las operaciones \`upsert(on_conflict=...)\` requieren restricciones únicas/índices compatibles en la base de datos. La existencia, unicidad, seguridad y comportamiento de la RPC deben verificarse contra el SQL real.
