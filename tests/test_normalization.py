@@ -227,3 +227,33 @@ def test_marca_maestra_se_resuelve_por_id_y_sin_gemini(monkeypatch):
     )
     assert result["row-1"] == "Coca-Cola"
     assert summary["0_tokens"] == 1
+
+
+def test_cache_gemini_distingue_esquemas_de_respuesta(monkeypatch):
+    from pydantic import BaseModel
+    from core import gemini_client
+
+    class SchemaA(BaseModel):
+        field_a: str
+
+    class SchemaB(BaseModel):
+        field_b: int
+
+    calls = []
+    monkeypatch.setattr(gemini_client, "obtener_api_keys", lambda: ["fake-key"])
+    monkeypatch.setattr(
+        gemini_client,
+        "_llamar_sync",
+        lambda key, model, prompt, schema: calls.append(schema.__name__) or schema.__name__,
+    )
+    gemini_client._CACHE.clear()
+
+    first, _ = gemini_client.consultar_gemini("same prompt", schema_cls=SchemaA)
+    second, _ = gemini_client.consultar_gemini("same prompt", schema_cls=SchemaB)
+    cached, _ = gemini_client.consultar_gemini("same prompt", schema_cls=SchemaA)
+
+    assert first == "SchemaA"
+    assert second == "SchemaB"
+    assert cached == "SchemaA"
+    assert calls == ["SchemaA", "SchemaB"]
+    gemini_client._CACHE.clear()
