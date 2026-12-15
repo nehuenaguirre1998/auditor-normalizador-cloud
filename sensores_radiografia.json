@@ -20,7 +20,7 @@
     "brand": 20,
     "ficha": 6,
     "marca": 20,
-    "codigo": 19,
+    "codigo": 20,
     "barcode": 20,
     "atributo": 6,
     "fabricante": 20,
@@ -28,11 +28,19 @@
   },
   "aprendizaje_fallos": {
     "GENERAL": {
+      "OTHER": 5,
+      "STAGNATION": 9,
+      "ZERO_SAVED": 28,
+      "ultima_vez": "2026-12-15T22:39:20.390455+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 215s)"
+    },
+    "Magento": {
       "OTHER": 4,
-      "STAGNATION": 8,
-      "ZERO_SAVED": 21,
-      "ultima_vez": "2026-12-15T22:07:44.056785+00:00",
-      "ultimo_detalle": "Estancado (+0 en 3 ciclos)"
+      "ultima_vez": "2026-12-15T22:43:59.399354+00:00",
+      "BAD_CATEGORY": 2,
+      "MISSING_BRAND": 1,
+      "PRIORITY_QUEUE": 3,
+      "ultimo_detalle": "Categoría basura en url_muestra_1 (General)."
     },
     "Shopify": {
       "SQLITE": 4,
@@ -41,23 +49,26 @@
       "ultimo_detalle": "Solo 4/10 válidos (rc=-9, timeout=True). SQLite: 4 filas (4 válidas)."
     },
     "PrestaShop": {
-      "SQLITE": 5,
+      "OTHER": 2,
+      "SQLITE": 6,
       "SYNTAX": 1,
-      "ultima_vez": "2026-12-15T22:05:53.412562+00:00",
-      "EAN_NOT_FOUND": 1,
-      "MISSING_BRAND": 3,
-      "PRIORITY_QUEUE": 4,
-      "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
+      "PAGINATION": 2,
+      "ultima_vez": "2026-12-15T22:29:23.884103+00:00",
+      "BAD_CATEGORY": 4,
+      "EAN_NOT_FOUND": 2,
+      "MISSING_BRAND": 6,
+      "PRIORITY_QUEUE": 6,
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     },
     "Tienda Nube": {
-      "OTHER": 2,
-      "SQLITE": 18,
-      "ultima_vez": "2026-12-15T22:08:49.372000+00:00",
-      "BAD_CATEGORY": 6,
-      "EAN_NOT_FOUND": 3,
+      "OTHER": 9,
+      "SQLITE": 20,
+      "ultima_vez": "2026-12-15T22:46:25.063871+00:00",
+      "BAD_CATEGORY": 8,
+      "EAN_NOT_FOUND": 6,
       "MISSING_BRAND": 1,
-      "PRIORITY_QUEUE": 2,
-      "ultimo_detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append()."
+      "PRIORITY_QUEUE": 7,
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     },
     "WooCommerce": {
       "OTHER": 24,
@@ -71,15 +82,15 @@
       "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     },
     "A medida / Otro": {
-      "OTHER": 12,
+      "OTHER": 22,
       "SQLITE": 15,
-      "PAGINATION": 3,
-      "ultima_vez": "2026-12-15T22:08:11.265135+00:00",
-      "BAD_CATEGORY": 11,
-      "EAN_NOT_FOUND": 7,
-      "MISSING_BRAND": 11,
-      "PRIORITY_QUEUE": 12,
-      "ultimo_detalle": "NO_PAGINATION_SIGNAL: no se detecta lógica de paginación/sitemap en el AST."
+      "PAGINATION": 4,
+      "ultima_vez": "2026-12-15T22:45:08.139952+00:00",
+      "BAD_CATEGORY": 12,
+      "EAN_NOT_FOUND": 10,
+      "MISSING_BRAND": 17,
+      "PRIORITY_QUEUE": 25,
+      "ultimo_detalle": "Categoría basura en url_muestra_1 (General)."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -91,7 +102,7 @@
       "ultimo_detalle": "NO_PRIORITY_QUEUE: faltan llamadas ejecutables appendleft() y append()."
     }
   },
-  "corridas_analizadas": 263,
+  "corridas_analizadas": 264,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 20,
@@ -170,9 +181,9 @@
   },
   "fuentes_exitosas_por_plataforma": {
     "PrestaShop": {
-      "JSON-LD": 3,
-      "META_TAGS": 2,
-      "BREADCRUMBS": 3
+      "JSON-LD": 4,
+      "META_TAGS": 3,
+      "BREADCRUMBS": 4
     },
     "Tienda Nube": {
       "JSON-LD": 6,
