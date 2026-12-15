@@ -135,9 +135,45 @@ El repositorio ahora incluye una migración versionada para la cola de auditorí
 
 Las operaciones \`upsert(on_conflict=...)\` requieren restricciones únicas/índices compatibles en la base de datos. La existencia, unicidad, seguridad y comportamiento de la RPC deben verificarse contra el SQL real.
 
+### Despliegue obligatorio de la cola v2
+
+Antes de fusionar esta rama o activar el worker:
+
+1. Confirmá en el proyecto Supabase Scrapers que public.productos.id es clave primaria o tiene un índice único válido y que existen auditado, marca_norm, norm_cat1, norm_cat2, presentacion y unidad. La migración aborta si falta alguno.
+2. Revisá y ejecutá supabase/migrations/20261215_auditoria_queue_v2.sql en el proyecto Scrapers, no en el proyecto Maestro. Hacelo primero en staging y tomá un backup.
+3. Configurá SUPABASE_SCRAPERS_KEY con una credencial backend que tenga los permisos requeridos por las RPC. La migración concede EXECUTE a service_role; no uses esa clave en frontend ni la publiques.
+4. Comprobá permisos de lectura/escritura sobre productos y pipeline_estado. El worker necesita reclamar, actualizar y poner filas en revisión.
+5. Verificá que GEMINI_CONFIANZA_MINIMA=0.85 sea un umbral inicial adecuado. El campo de confianza lo declara el modelo y no equivale a una probabilidad calibrada; ajustalo únicamente después de medir precisión con ejemplos etiquetados.
+6. Ejecutá CI y una corrida manual controlada antes de habilitar el cron en producción.
+
+La migración añade los estados pending, processing, completed y review. Los claims vencen después de AUDIT_LEASE_SECONDS (2.700 segundos por defecto) y pueden recuperarse en una corrida posterior. Los productos enviados a review no se reclaman automáticamente: después de corregirlos o aprobar su clasificación, el operador debe reponerlos en pending y dejar auditado=false.
+
+### Revisión y aprobación de sugerencias IA
+
+Las propuestas se guardan en pipeline_estado con estado pendiente_revision; no se insertan directamente en mapeo_marcas, mapeo_categorias ni scrapers_codigo. Un responsable debe revisar evidencia, nombre, categoría y confianza. Si aprueba, incorpora la regla al proyecto Maestro en la tabla apropiada y marca la propuesta como aprobada; si la rechaza, conserva el estado rechazada. Las entradas aprobadas/rechazadas no se rebajan automáticamente a pendientes por una corrida posterior.
+
+Los parches Python generados por autoreparación se validan contra el hash del archivo base, se aplican solo en el checkout temporal de GitHub Actions y deben superar compileall y pytest antes de generar un Pull Request. La aprobación y fusión del PR siguen siendo humanas.
+
+
 ## 6. Hallazgos de auditoría
 
-Los siguientes hallazgos son del código actual, no una afirmación sobre el estado de los datos ya almacenados.
+Los hallazgos siguientes describen la versión de main que dio origen a esta intervención; no significan que los mismos defectos sigan presentes en esta rama. El bloque Estado de las correcciones en esta rama resume qué cambios se implementaron y qué requiere validación externa.
+
+### Estado de las correcciones en esta rama
+
+| Área | Cambio aplicado |
+|---|---|
+| Clasificación incierta | Eliminados los fallbacks inventados; la fila queda en revisión si falta marca/categoría. |
+| Categorías | Se comparan tres niveles cuando existen; si falta el tercero, el prefijo solo se reutiliza cuando es inequívoco. Se detecta basura en cat1 o cat2 y se descartan colisiones. |
+| Marcas | Las salidas incompletas/duplicadas no aceptan la marca cruda. Se consulta evidencia JSON-LD/meta/itemprop y se requiere umbral de confianza. |
+| Gobierno de IA | Marca/categoría/código sugeridos se guardan como propuestas pendientes; no se promueven directamente al maestro o al scraper activo. |
+| Seguridad web | URLs se validan contra esquemas, puertos y direcciones no públicas; redirects se revisan y las respuestas tienen límite de tamaño. La protección de red/egress sigue siendo recomendable frente a DNS rebinding. |
+| Gemini | La caché diferencia el esquema de salida y la configuración; se eliminó el executor que podía esperar al hilo después del timeout. |
+| Cola | Claims atómicos con SKIP LOCKED, lease, ID estable y token de claim. Guardados por lote verifican el número exacto actualizado. |
+| Autoreparación | No altera el proceso en ejecución; genera propuestas con hashes y solo abre PR si compila y pasan los tests. |
+| CI e higiene | Se agregaron tests, workflow CI, .gitignore, .env.example y se quitaron archivos .pyc versionados. |
+
+Los siguientes hallazgos son del código original, no una afirmación sobre el estado de los datos ya almacenados.
 
 ### Alta prioridad
 
@@ -341,7 +377,7 @@ El árbol incluye carpetas \`__pycache__\` y archivos \`.pyc\`, incluso bytecode
 
 **Recomendación:** quitar bytecode del repositorio, añadir reglas a \`.gitignore\` y fijar dependencias con un lockfile o versiones reproducibles.
 
-## 7. Plan de mejoras recomendado
+## 7. Mejoras pendientes después de esta rama
 
 ### Fase 1 — Proteger la calidad de los datos
 
@@ -381,13 +417,15 @@ El árbol incluye carpetas \`__pycache__\` y archivos \`.pyc\`, incluso bytecode
 5. Evitar que cada ejecución tenga que escribir memoria en el branch principal si Supabase puede ser la fuente de verdad; si se conserva Git, manejar conflictos de push.
 6. Crear métricas y alertas para filas pendientes, rechazadas, reintentadas, duplicadas, precisión estimada, latencia, tokens y errores por tienda.
 
-## 8. Ejecución local
+## 8. Ejecución local y pruebas
 
-Requisitos: Python 3.11 y credenciales de los servicios que se quieran utilizar.
+Requisitos: Python 3.11 y credenciales de los servicios que se quieran utilizar. Copiá .env.example como .env y completá los valores localmente.
 
 1. Instalar dependencias con \`python -m pip install -r requirements.txt\`.
 2. Crear un archivo local \`.env\` con las variables necesarias de la sección 4.
-3. Ejecutar \`python main_auditor.py\`.
+3. Ejecutar pytest -q para las pruebas unitarias.
+4. Ejecutar python -m compileall -q main_auditor.py auditor core.
+5. Solo después de aplicar la migración de Supabase, ejecutar python main_auditor.py.
 
 No subir el archivo \`.env\`, claves, tokens, volcados de base de datos ni información sensible al repositorio.
 
@@ -395,12 +433,13 @@ En GitHub, el workflow puede ejecutarse desde **Actions → Auditor y Normalizad
 
 ## 9. Alcance y validaciones pendientes
 
-Esta revisión fue estática sobre el contenido versionado. No se inspeccionaron los valores de GitHub Secrets, las políticas RLS reales, las definiciones SQL de las tablas ni el cuerpo de \`aplicar_auditoria_lote\`; tampoco se ejecutó una corrida contra datos productivos. Por eso:
+Esta intervención se realizó sobre una rama separada. La migración aún no fue aplicada y no se inspeccionaron los valores de GitHub Secrets, las políticas RLS reales ni los datos de producción. Los tests deben ejecutarse en GitHub Actions; no se declara exitosa una ejecución hasta ver el resultado del workflow. Por eso:
 
 - El riesgo de EAN duplicado depende de las restricciones reales de la tabla y debe verificarse.
-- La efectividad de la RPC depende de su SQL, que no está en este repositorio.
+- Las RPC de cola v2 están definidas en supabase/migrations/20261215_auditoria_queue_v2.sql, pero su ejecución en Supabase Scrapers todavía es responsabilidad del operador.
 - El nivel de privilegio de las claves Supabase depende de los Secrets configurados.
-- La precisión real de Gemini requiere un dataset etiquetado y pruebas de evaluación; no puede determinarse leyendo solamente los prompts.
+- La precisión real de Gemini requiere un dataset etiquetado y pruebas de evaluación; el umbral de confianza del modelo es heurístico, no una probabilidad calibrada.
+- La validación GS1/EAN existente sigue sin estar integrada en el flujo de procesamiento.
 
 ## 10. Referencias técnicas
 
