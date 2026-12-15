@@ -6,11 +6,13 @@ from typing import Any, Dict, List
 
 from pydantic import BaseModel, Field
 
+from core.config import GEMINI_CONFIANZA_MINIMA
+
 from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import (
     cargar_estado_scrapers,
-    guardar_codigo_scraper_cloud,
+    guardar_propuesta_scraper,
     guardar_estado_scrapers,
     obtener_codigo_scraper_cloud,
 )
@@ -27,8 +29,10 @@ DEFAULT_MEMORIA: Dict[str, Any] = {
 
 class ParcheScraperPreventivo(BaseModel):
     requiere_parche: bool
-    regla_anti_patron: str = Field(description="Regla concreta de 1 línea para memoria_patrones.json")
-    codigo_completo_corregido: str = Field(default="", description="Código Python completo del scraper corregido")
+    regla_anti_patron: str = Field(description="Regla concreta de 1 línea para revisión")
+    codigo_completo_corregido: str = Field(default="", description="Código Python completo del scraper propuesto")
+    confianza: float = Field(default=0.0, ge=0.0, le=1.0)
+    diagnostico: str = ""
 
 
 def _slug_dominio(dominio: str) -> str:
@@ -116,12 +120,22 @@ def registrar_aprendizaje_y_parchear_scrapers(
             if parche.regla_anti_patron.strip():
                 anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
 
-            if parche.requiere_parche and parche.codigo_completo_corregido.strip():
+            if (
+                parche.requiere_parche
+                and parche.confianza >= GEMINI_CONFIANZA_MINIMA
+                and parche.codigo_completo_corregido.strip()
+            ):
                 nuevo_cod = parche.codigo_completo_corregido.strip() + "\n"
                 compile(nuevo_cod, archivo_py, "exec")
                 if "def extraer_producto" in nuevo_cod and "--db" in nuevo_cod:
-                    if guardar_codigo_scraper_cloud(archivo_py, nuevo_cod):
-                        acciones_realizadas.append(f"{tienda} ({archivo_py} parcheado)")
+                    if guardar_propuesta_scraper(
+                        archivo_py,
+                        tienda,
+                        nuevo_cod,
+                        parche.diagnostico,
+                        parche.regla_anti_patron,
+                    ):
+                        acciones_realizadas.append(f"{tienda} ({archivo_py}: propuesta pendiente de revisión)")
         except Exception as e:
             print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
 
