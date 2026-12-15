@@ -11,7 +11,7 @@ from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 
 from auditor.extractor_unidad import singular_basico, slug_texto
-from core.config import CATEGORIAS_BASURA, RUBROS_MAESTROS
+from core.config import AUTO_APLICAR_RESULTADOS_IA, CATEGORIAS_BASURA, RUBROS_MAESTROS
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import guardar_propuestas_normalizacion
 
@@ -346,10 +346,20 @@ def normalizar_categorias_lote(
                     resumen["sin_clasificar"] += len(items)
                     continue
                 canon = _canonicalizar_subcat(veredicto.norm_cat1, veredicto.norm_cat2, arbol)
-                if canon:
+                if canon and AUTO_APLICAR_RESULTADOS_IA:
                     for item in items:
                         mapa_ean_cats[str(item["ean"]).strip()] = (veredicto.norm_cat1, canon)
                         resumen["gemini_bloques"] += 1
+                elif canon:
+                    propuestas.append({
+                        "tipo": "categoria",
+                        "valor_origen": " > ".join(raw_key),
+                        "normalizado": f"{veredicto.norm_cat1} > {canon}",
+                        "confianza": veredicto.confidence,
+                        "evidencia": [str(x.get("nombre") or "")[:140] for x in items[:3]],
+                        "motivo": "Decisión nueva de Gemini; la aplicación automática está deshabilitada y requiere revisión humana.",
+                    })
+                    resumen["sin_clasificar"] += len(items)
                 elif veredicto.norm_cat2.strip():
                     propuestas.append({
                         "tipo": "categoria",
@@ -427,8 +437,19 @@ def normalizar_categorias_lote(
                 })
                 resumen["sin_clasificar"] += 1
                 continue
-            mapa_ean_cats[ean] = (resultado.norm_cat1, canon)
-            resumen["gemini_url_fila"] += 1
+            if AUTO_APLICAR_RESULTADOS_IA:
+                mapa_ean_cats[ean] = (resultado.norm_cat1, canon)
+                resumen["gemini_url_fila"] += 1
+            else:
+                propuestas.append({
+                    "tipo": "categoria",
+                    "valor_origen": f"{item.get('cat1') or ''} > {item.get('cat2') or ''}",
+                    "normalizado": f"{resultado.norm_cat1} > {canon}",
+                    "confianza": resultado.confidence,
+                    "evidencia": str(item.get("nombre") or "")[:180],
+                    "motivo": "Clasificación individual de Gemini; la aplicación automática está deshabilitada y requiere revisión humana.",
+                })
+                resumen["sin_clasificar"] += 1
 
     for ean in duplicados:
         mapa_ean_cats.pop(ean, None)
