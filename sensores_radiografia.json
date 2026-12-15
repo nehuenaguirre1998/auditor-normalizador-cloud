@@ -13,15 +13,15 @@
     "categoria": 20
   },
   "keywords_nodos": {
-    "ean": 15,
+    "ean": 20,
     "sku": 7,
-    "gtin": 15,
+    "gtin": 20,
     "spec": 6,
     "brand": 20,
     "ficha": 6,
     "marca": 20,
-    "codigo": 13,
-    "barcode": 14,
+    "codigo": 18,
+    "barcode": 19,
     "atributo": 6,
     "fabricante": 20,
     "manufacturer": 20
@@ -30,9 +30,9 @@
     "GENERAL": {
       "OTHER": 4,
       "STAGNATION": 4,
-      "ZERO_SAVED": 14,
-      "ultima_vez": "2026-12-15T21:18:18.400658+00:00",
-      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (89 visitadas, 4s)"
+      "ZERO_SAVED": 16,
+      "ultima_vez": "2026-12-15T21:29:49.978394+00:00",
+      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (210 visitadas, 0s)"
     },
     "Shopify": {
       "SQLITE": 4,
@@ -49,12 +49,12 @@
     },
     "Tienda Nube": {
       "OTHER": 2,
-      "SQLITE": 13,
-      "ultima_vez": "2026-12-15T21:16:52.393420+00:00",
+      "SQLITE": 18,
+      "ultima_vez": "2026-12-15T21:26:12.374365+00:00",
       "BAD_CATEGORY": 6,
       "EAN_NOT_FOUND": 3,
       "MISSING_BRAND": 1,
-      "ultimo_detalle": "Solo 9/10 válidos (rc=-9, timeout=True). SQLite: 9 filas (9 válidas)."
+      "ultimo_detalle": "Solo 6/10 válidos (rc=0, timeout=False). SQLite: 6 filas (6 válidas)."
     },
     "WooCommerce": {
       "OTHER": 9,
@@ -67,14 +67,14 @@
       "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     },
     "A medida / Otro": {
-      "OTHER": 8,
+      "OTHER": 12,
       "SQLITE": 8,
-      "ultima_vez": "2026-12-15T21:19:16.358641+00:00",
-      "BAD_CATEGORY": 4,
-      "EAN_NOT_FOUND": 2,
-      "MISSING_BRAND": 1,
-      "PRIORITY_QUEUE": 2,
-      "ultimo_detalle": "Solo 9/10 válidos (rc=0, timeout=False). SQLite: 10 filas (9 válidas). Rechazadas por campo vacío/inválido: {'cat1': 1, 'cat2': 1}."
+      "ultima_vez": "2026-12-15T21:30:20.633705+00:00",
+      "BAD_CATEGORY": 7,
+      "EAN_NOT_FOUND": 7,
+      "MISSING_BRAND": 2,
+      "PRIORITY_QUEUE": 3,
+      "ultimo_detalle": "EAN_REFERENCE_MISMATCH: la ficha debía extraer 7796901191253, pero devolvió ['7896042007755']."
     },
     "Next.js / React": {
       "OTHER": 4,
@@ -84,7 +84,7 @@
       "ultimo_detalle": "Solo 0/10 válidos (rc=0, timeout=False). SQLite: 0 filas (0 válidas)."
     }
   },
-  "corridas_analizadas": 255,
+  "corridas_analizadas": 257,
   "keywords_breadcrumbs": {
     "path": 7,
     "ruta": 20,
@@ -172,9 +172,9 @@
       "BREADCRUMBS": 5
     },
     "A medida / Otro": {
-      "JSON-LD": 4,
-      "META_TAGS": 4,
-      "BREADCRUMBS": 4
+      "JSON-LD": 5,
+      "META_TAGS": 6,
+      "BREADCRUMBS": 6
     }
   }
 }
