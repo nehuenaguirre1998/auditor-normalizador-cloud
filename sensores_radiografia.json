@@ -9,29 +9,36 @@
     "price": 7,
     "title": 8,
     "product": 8,
-    "category": 8
+    "category": 9,
+    "categoria": 9
   },
   "keywords_nodos": {
     "ean": 13,
     "sku": 7,
     "gtin": 13,
     "spec": 6,
-    "brand": 18,
+    "brand": 19,
     "ficha": 6,
-    "marca": 18,
+    "marca": 19,
     "codigo": 11,
     "barcode": 12,
     "atributo": 6,
-    "fabricante": 16,
-    "manufacturer": 16
+    "fabricante": 17,
+    "manufacturer": 17
   },
   "aprendizaje_fallos": {
     "GENERAL": {
-      "OTHER": 2,
+      "OTHER": 4,
       "STAGNATION": 1,
-      "ZERO_SAVED": 2,
-      "ultima_vez": "2026-12-15T19:45:05.439932+00:00",
-      "ultimo_detalle": "CERO_GUARDADAS_TRAS_CRAWL (0 visitadas, 52349s)"
+      "ZERO_SAVED": 6,
+      "ultima_vez": "2026-12-15T20:05:43.975303+00:00",
+      "ultimo_detalle": "CAIDO_PREMATURO (2 guardadas)"
+    },
+    "Shopify": {
+      "SQLITE": 3,
+      "ultima_vez": "2026-12-15T20:05:23.463038+00:00",
+      "BAD_CATEGORY": 1,
+      "ultimo_detalle": "Solo 4/10 válidos (rc=-9, timeout=True). SQLite: 4 filas (4 válidas)."
     },
     "PrestaShop": {
       "SQLITE": 1,
@@ -42,10 +49,11 @@
     },
     "Tienda Nube": {
       "OTHER": 1,
-      "ultima_vez": "2026-12-15T19:30:44.276023+00:00",
+      "SQLITE": 3,
+      "ultima_vez": "2026-12-15T19:55:10.938859+00:00",
       "EAN_NOT_FOUND": 3,
       "MISSING_BRAND": 1,
-      "ultimo_detalle": "Faltaron campos en url_muestra_1: ['marca']."
+      "ultimo_detalle": "Solo 7/10 válidos (rc=-9, timeout=True). SQLite: 7 filas (7 válidas)."
     },
     "WooCommerce": {
       "OTHER": 5,
@@ -61,16 +69,22 @@
       "ultima_vez": "2026-12-15T19:32:48.395023+00:00",
       "PRIORITY_QUEUE": 1,
       "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
+    },
+    "Next.js / React": {
+      "OTHER": 4,
+      "ultima_vez": "2026-12-15T19:49:31.879431+00:00",
+      "MISSING_BRAND": 1,
+      "ultimo_detalle": "extraer_producto devolvió None o vacío en url_muestra_1."
     }
   },
-  "corridas_analizadas": 241,
+  "corridas_analizadas": 244,
   "keywords_breadcrumbs": {
     "path": 7,
-    "ruta": 8,
-    "migas": 9,
-    "category": 7,
-    "categoria": 7,
-    "breadcrumb": 10
+    "ruta": 9,
+    "migas": 10,
+    "category": 8,
+    "categoria": 8,
+    "breadcrumb": 11
   },
   "params_basura_globales": [
     "utm_source",
@@ -126,10 +140,15 @@
     "json_ld_max": 1400,
     "max_nodos_clave": 12,
     "ventana_ean_radio": 600,
-    "max_links_internos": 35
+    "max_links_internos": 40
   },
   "fuentes_exitosas_por_plataforma": {
     "PrestaShop": {
+      "JSON-LD": 1,
+      "META_TAGS": 1,
+      "BREADCRUMBS": 1
+    },
+    "Tienda Nube": {
       "JSON-LD": 1,
       "META_TAGS": 1,
       "BREADCRUMBS": 1
@@ -138,6 +157,11 @@
       "JSON-LD": 1,
       "META_TAGS": 1,
       "BREADCRUMBS": 1
+    },
+    "A medida / Otro": {
+      "JSON-LD": 2,
+      "META_TAGS": 2,
+      "BREADCRUMBS": 2
     }
   }
 }
