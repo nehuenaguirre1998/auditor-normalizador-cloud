@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Local credentials and generated recovery files
+.env
+.env.*
+!.env.example
+.patches_autorepair/
+.backups_autorepair/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
