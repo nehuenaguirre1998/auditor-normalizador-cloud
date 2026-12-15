@@ -24,7 +24,25 @@ begin
             raise exception 'Migration aborted: public.productos.% is required', required_column;
         end if;
     end loop;
-end $$;
+end $;
+
+do $
+begin
+    if not exists (
+        select 1
+        from pg_index as idx
+        join pg_attribute as att
+          on att.attrelid = idx.indrelid
+         and att.attnum = any(idx.indkey)
+        where idx.indrelid = 'public.productos'::regclass
+          and idx.indisunique
+          and idx.indisvalid
+          and idx.indnatts = 1
+          and att.attname = 'id'
+    ) then
+        raise exception 'Migration aborted: public.productos.id must have a unique constraint or index';
+    end if;
+end $;
 
 alter table public.productos
     add column if not exists audit_status text,
@@ -39,6 +57,10 @@ where audit_status is null;
 update public.productos
 set audit_status = 'completed'
 where auditado is true and audit_status = 'pending';
+
+update public.productos
+set audit_status = 'pending'
+where auditado is false and audit_status = 'completed';
 
 alter table public.productos
     alter column audit_status set default 'pending',
@@ -85,8 +107,11 @@ begin
               p.audit_status = 'pending'
               or (
                   p.audit_status = 'processing'
-                  and p.audit_claimed_at < now()
-                      - make_interval(secs => greatest(coalesce(p_lease_seconds, 2700), 60))
+                  and (
+                      p.audit_claimed_at is null
+                      or p.audit_claimed_at < now()
+                          - make_interval(secs => greatest(coalesce(p_lease_seconds, 2700), 60))
+                  )
               )
           )
         order by p.id
