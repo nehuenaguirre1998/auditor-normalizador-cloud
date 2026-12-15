@@ -57,6 +57,8 @@ def construir_diccionarios_categorias(
     """Indexa el origen con sus tres niveles; evita colisiones de raw_cat3."""
     exacto: Dict[Tuple[str, str, str], Tuple[str, str]] = {}
     fuzzy: Dict[Tuple[str, str, str], Tuple[str, str]] = {}
+    exacto_ambiguo = set()
+    fuzzy_ambiguo = set()
     arbol: Dict[str, set] = {r: set() for r in RUBROS_MAESTROS}
 
     for regla in reglas_maestro:
@@ -65,9 +67,21 @@ def construir_diccionarios_categorias(
         if nc1 not in RUBROS_MAESTROS or not nc2:
             continue
         raw = tuple(str(regla.get(k) or "").strip() for k in ("raw_cat1", "raw_cat2", "raw_cat3"))
+        destino = (nc1, nc2)
+        fuzzy_key = tuple(slug_texto(v) for v in raw)
         arbol[nc1].add(nc2)
-        exacto[raw] = (nc1, nc2)
-        fuzzy[tuple(slug_texto(v) for v in raw)] = (nc1, nc2)
+
+        if raw in exacto and exacto[raw] != destino:
+            exacto.pop(raw, None)
+            exacto_ambiguo.add(raw)
+        elif raw not in exacto_ambiguo:
+            exacto[raw] = destino
+
+        if fuzzy_key in fuzzy and fuzzy[fuzzy_key] != destino:
+            fuzzy.pop(fuzzy_key, None)
+            fuzzy_ambiguo.add(fuzzy_key)
+        elif fuzzy_key not in fuzzy_ambiguo:
+            fuzzy[fuzzy_key] = destino
 
     return (
         exacto,
@@ -306,12 +320,20 @@ def normalizar_categorias_lote(
         raw_json, _ = consultar_gemini(prompt, schema_cls=PlanBucketsCat)
         plan = PlanBucketsCat.model_validate_json(raw_json)
 
-        vistos = set()
+        conteo_ids: Dict[int, int] = defaultdict(int)
+        veredictos_por_id = {}
         for veredicto in plan.veredictos:
-            if veredicto.id < 0 or veredicto.id >= len(lote) or veredicto.id in vistos:
+            if 0 <= veredicto.id < len(lote):
+                conteo_ids[veredicto.id] += 1
+                veredictos_por_id[veredicto.id] = veredicto
+
+        for idx, (raw_key, items) in enumerate(lote):
+            # IDs ausentes o repetidas son respuestas ambiguas: no elegir
+            # arbitrariamente el primer veredicto emitido por el modelo.
+            if conteo_ids.get(idx, 0) != 1:
+                resumen["sin_clasificar"] += len(items)
                 continue
-            vistos.add(veredicto.id)
-            raw_key, items = lote[veredicto.id]
+            veredicto = veredictos_por_id[idx]
             if veredicto.accion == "MAPEAR_BLOQUE" and veredicto.norm_cat1 in RUBROS_MAESTROS:
                 if veredicto.confidence < MIN_AI_CONFIDENCE:
                     propuestas.append({
@@ -336,13 +358,11 @@ def normalizar_categorias_lote(
                         "evidencia": [str(x.get("nombre") or "")[:140] for x in items[:3]],
                         "motivo": "Subcategoría propuesta por Gemini no existente en el catálogo aprobado.",
                     })
+                    resumen["sin_clasificar"] += len(items)
+                else:
+                    resumen["sin_clasificar"] += len(items)
             else:
                 filas_individuales.extend(items)
-
-        # Las IDs omitidas por el modelo no se consideran decisiones válidas.
-        for idx, (_, items) in enumerate(lote):
-            if idx not in vistos:
-                resumen["sin_clasificar"] += len(items)
 
     for inicio in range(0, len(filas_individuales), 25):
         sublote = filas_individuales[inicio:inicio + 25]
