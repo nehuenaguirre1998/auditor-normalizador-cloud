@@ -22,7 +22,7 @@ jobs:
       - name: Checkout repositorio sin persistir credenciales
         uses: actions/checkout@v7
         with:
-          persist-credentials: false
+          persist-credentials: true
 
       - name: Configurar Python 3.11
         uses: actions/setup-python@v7
@@ -37,16 +37,23 @@ jobs:
 
       - name: Ejecutar Auditor y Normalizador Cloud
         env:
-          SUPABASE_SCRAPERS_URL: ${ secrets.SUPABASE_SCRAPERS_URL }
-          SUPABASE_SCRAPERS_KEY: ${ secrets.SUPABASE_SCRAPERS_KEY }
-          SUPABASE_MAESTRO_URL: ${ secrets.SUPABASE_MAESTRO_URL }
-          SUPABASE_MAESTRO_KEY: ${ secrets.SUPABASE_MAESTRO_KEY }
-          MAESTRO_TABLA_CATALOGO: ${ secrets.MAESTRO_TABLA_CATALOGO }
-          GEMINI_API_KEY: ${ secrets.GEMINI_API_KEY }
-          GEMINI_API_KEY_2: ${ secrets.GEMINI_API_KEY_2 }
-          TELEGRAM_TOKEN: ${ secrets.TELEGRAM_TOKEN }
-          TELEGRAM_CHAT_ID: ${ secrets.TELEGRAM_CHAT_ID }
+          SUPABASE_SCRAPERS_URL: ${{ secrets.SUPABASE_SCRAPERS_URL }}
+          SUPABASE_SCRAPERS_KEY: ${{ secrets.SUPABASE_SCRAPERS_KEY }}
+          SUPABASE_MAESTRO_URL: ${{ secrets.SUPABASE_MAESTRO_URL }}
+          SUPABASE_MAESTRO_KEY: ${{ secrets.SUPABASE_MAESTRO_KEY }}
+          MAESTRO_TABLA_CATALOGO: ${{ secrets.MAESTRO_TABLA_CATALOGO }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python main_auditor.py
+
+      - name: Persistir memoria evolutiva si hubo cambios
+        run: |
+          git config user.name "Auditor Bot"
+          git config user.email "auditor-bot@users.noreply.github.com"
+          git add memoria_patrones.json sensores_radiografia.json || true
+          git diff --cached --quiet || (git commit -m "Actualizar memoria evolutiva de marcas y categorias" && git push)
 
       - name: Preparar propuesta de autoreparación
         id: autorepair
@@ -65,8 +72,8 @@ jobs:
         if: always() && steps.autorepair.outputs.changed == 'true' && steps.validate-autorepair.outcome == 'success'
         uses: peter-evans/create-pull-request@v8
         with:
-          token: ${ secrets.GITHUB_TOKEN }
-          branch: autorepair/${ github.run_id }
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: autorepair/${ github.run_id }}
           delete-branch: true
           title: "Propuesta de autoreparación validada"
           commit-message: "Proponer autoreparación generada y validada"
