@@ -40,6 +40,29 @@ class NormalizadorCategoriasTests(unittest.TestCase):
         )
         self.assertEqual(mapa["100"], ("Bebidas", "Aguas"))
 
+
+    def test_fuzzy_collision_is_not_resolved_by_last_rule(self):
+        reglas = [
+            {"raw_cat1": "Bebidas", "raw_cat2": "Gaseosas", "raw_cat3": "", "norm_cat1": "Bebidas", "norm_cat2": "Gaseosas"},
+            {"raw_cat1": "bebidas", "raw_cat2": "Gaseosas", "raw_cat3": "", "norm_cat1": "Bebidas", "norm_cat2": "Aguas"},
+        ]
+        _, fuzzy, _ = construir_diccionarios_categorias(reglas)
+        self.assertNotIn(("bebidas", "gaseosas", ""), fuzzy)
+
+    @patch("auditor.normalizador_categorias.consultar_gemini")
+    def test_duplicated_bucket_ids_are_not_applied(self, gemini):
+        gemini.return_value = (
+            '{"veredictos":['
+            '{"id":0,"accion":"MAPEAR_BLOQUE","norm_cat1":"Bebidas","norm_cat2":"Gaseosas","confidence":0.99},'
+            '{"id":0,"accion":"AUDITAR_FILA_POR_FILA","norm_cat1":"","norm_cat2":"","confidence":0.99}'
+            ']}',
+            "mock",
+        )
+        filas = [{"ean": "987", "cat1": "Nueva raíz", "cat2": "Nueva subcategoría", "nombre": "Producto", "tienda": "Demo"}]
+        mapa, _, resumen = normalizar_categorias_lote(filas, {}, [])
+        self.assertNotIn("987", mapa)
+        self.assertEqual(resumen["sin_clasificar"], 1)
+
     def test_no_inventa_subcategorias(self):
         self.assertEqual(_canonicalizar_subcat("Bebidas", "Gaseosas nuevas", {"Bebidas": ["Gaseosas"]}), "")
 
