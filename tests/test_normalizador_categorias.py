@@ -63,7 +63,7 @@ class NormalizadorCategoriasTests(unittest.TestCase):
             '{"veredictos":[{"id":0,"accion":"MAPEAR_BLOQUE","norm_cat1":"Bebidas","norm_cat2":"Gaseosas","confidence":0.35}]}',
             "mock",
         )
-        reglas = [{"raw_cat1": "CatNueva", "raw_cat2": "SubNueva", "raw_cat3": "", "norm_cat1": "Bebidas", "norm_cat2": "Gaseosas"}]
+        reglas = [{"raw_cat1": "Bebidas", "raw_cat2": "Gaseosas", "raw_cat3": "", "norm_cat1": "Bebidas", "norm_cat2": "Gaseosas"}]
         filas = [{"ean": "321", "cat1": "CatNueva", "cat2": "SubNueva", "nombre": "Gaseosa", "tienda": "Demo"}]
         mapa, _, resumen = normalizar_categorias_lote(filas, {}, reglas)
         self.assertNotIn("321", mapa)
