@@ -221,7 +221,7 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
         ) from exc
     filas = resp.data or []
     for fila in filas:
-        if not fila.get("id"):
+        if fila.get("id") is None or str(fila.get("id")).strip() == "":
             # No procesar filas que no tengan identidad estable.
             liberar_productos_auditoria(
                 [{"id": str(item.get("id") or ""), "_audit_claim_token": token} for item in filas]
