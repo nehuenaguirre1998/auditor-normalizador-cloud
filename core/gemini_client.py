@@ -148,5 +148,8 @@ def consultar_gemini(
                     # Errores de autenticación, formato o validación no se arreglan
                     # repitiendo la misma solicitud con la misma clave.
                     break
+            # Si esta clave entró en cooldown, no probar otros modelos con ella.
+            if _COOLDOWN.get(key, 0.0) > time.monotonic():
+                break
 
     raise RuntimeError(f"Gemini falló tras rotar modelos/keys: {ultimo_err}")
