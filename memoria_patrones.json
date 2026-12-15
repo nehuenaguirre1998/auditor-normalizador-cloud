@@ -549,21 +549,21 @@
   "total_exitos": 166,
   "anti_patrones": {
     "GENERAL": [
-      "Prohibido extraer la marca infiriéndola del nombre (ej. spliteando o buscando palabras genéricas) o desde la URL; si no existe una marca real explícita en JSON-LD, meta o atributos oficiales, retornar None.",
-      "Nunca extraer marca usando soup.find con regex generica ni nombre.split()[0]; si no existe marca exacta en metadatos o atributos oficiales estructurados, retornar None obligatoriamente.",
-      "Prohibido extraer la marca infiriéndola del nombre (ej: split()[0]); si no existe marca explícita en meta, JSON-LD o atributos del producto, retornar None.",
-      "Nunca extraer marcas basadas en substrings del nombre de producto como nombre.split()[0] o heurísticas basadas en palabras genéricas; la marca debe provenir exclusivamente de metadatos estructurados (JSON-LD, meta tags oficiales, o atributos específicos).",
-      "No aceptar nunca valores genéricos en categorías (como 'Productos' o 'Categorías') ni descarta sitemaps por etiquetas mal parseadas. Asegurar que ante la ausencia de subcategoría real se replique cat1 en cat2 estrictamente.",
-      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) y nunca inferirse del nombre del producto mediante split().",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas con palabras genéricas; la marca debe extraerse exclusivamente de metadatos estructurados oficiales (JSON-LD o etiquetas meta) o definirse estrictamente como None si ",
-      "Nunca extraer marcas de la primera palabra del nombre ni de palabras genericas; validar estrictamente la presencia de marcas reales en JSON-LD, meta o atributos especificos.",
-      "Prohibido extraer la marca infiriéndola de la URL o cortando el nombre del producto; si no está explícita en meta, JSON-LD o atributos oficiales, retornar None.",
-      "No extraer marcas artificiales del nombre o split; exigir marca real en metadatos, estructurados o atributos oficiales, y rechazar niveles de categoría genéricos como Tienda o Inicio.",
-      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o utilizando términos genéricos como Pack, Gaseosa u Oferta; exigir siempre que provenga de metadatos estructurados válidos.",
-      "No inferir marcas desde heuristicas debiles como split del nombre, url path o listas hardcodeadas; si la marca no esta expliitamente en metadatos o atributos oficiales, retornar None.",
-      "No extraer marcas heurísticamente de nombres o metadatos genéricos; solo aceptar marcas oficiales de JSON-LD, selectores específicos o metaetiquetas de marca autorizadas, devolviendo None si no existen.",
-      "Nunca extraer la marca mediante split del nombre ni usar palabras genericas (Gaseosa, Pack, Oferta); si no existe marca valida en metadata o atributos especificos, retornar None.",
-      "No extraer marcas heurísticamente del nombre ni de selectores genéricos de texto si no provienen de metadatos o atributos estructurados oficiales; limpiar categorías excluyendo términos genéricos como Tienda, Inicio, Home, Productos, General."
+      "Eliminar la lógica de inferencia de marca basada en el primer token del nombre y restringir la extracción de marca exclusivamente a metadatos estructurados (JSON-LD o meta tags).",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD, meta tags) y nunca mediante heurísticas de texto sobre el nombre del producto.",
+      "Prohibido inferir marca desde el nombre del producto; solo extraer de metadatos estructurados o selectores específicos de marca.",
+      "Prohibido extraer marca heurísticamente del nombre (split, palabras genéricas); usar exclusivamente metadatos estructurados (JSON-LD, product:brand, atributos oficiales) o devolver None.",
+      "Prohibido extraer la marca infiriéndola del primer token del nombre o usando palabras genéricas; la marca debe extraerse exclusivamente de fuentes estructuradas y descartarse si no es válida.",
+      "Prohibido extraer marcas heurísticamente desde la primera palabra del nombre o strings genéricos; la marca debe venir explícitamente de metadatos o atributos oficiales.",
+      "Nunca extraer marcas de la primera palabra del nombre del producto ni de strings genéricos; si no hay marca en metadatos confiables, retornar None.",
+      "Prohibido extraer la marca infiriéndola del nombre o de la primera palabra; extraer únicamente de JSON-LD, metaetiquetas o atributos explícitos, descartando valores genéricos.",
+      "Prohibido extraer la marca infiriéndola del nombre del producto (ej: split()[0]); usar exclusivamente metadatos estructurados (JSON-LD, meta, atributos) o retornar None si no está explícita.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD/meta/atributos) y nunca inferirse del nombre del producto mediante split().",
+      "Prohibido inferir marcas usando split del nombre o palabras genéricas; si no hay marca real en metadatos, estructurados o selectores dedicados, dejar como None.",
+      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre del producto o de términos genéricos como Gaseosa o Pack; si no se encuentra en metadatos o JSON-LD, retornar None.",
+      "Prohibido extraer la marca infiriéndola del nombre o palabras genéricas; si no existe marca explícita en JSON-LD, metadatos o atributos estructurados válidos, retornar None.",
+      "Prohibido extraer la marca infiriéndola de la primera palabra del nombre o usando heurísticas basadas en split de texto; la marca debe ser explícita y real o quedar en None.",
+      "La marca debe extraerse exclusivamente de metadatos estructurados (JSON-LD o meta tags) y nunca inferirse del nombre del producto; las categorías deben filtrarse contra una lista negra estricta y normalizarse duplicando el nivel superior si el segundo nivel es"
     ],
     "Magento": [
       "Validar siempre la sintaxis de las variables asignadas mediante expresiones regulares para evitar artefactos tipográficos durante la generación automática de scrapers.",
@@ -644,7 +644,7 @@
     ]
   },
   "patrones_globales": [],
-  "ultima_auditoria_cloud": "2026-12-15T03:03:29.911063+00:00",
+  "ultima_auditoria_cloud": "2026-12-15T03:49:49.110395+00:00",
   "reglas_evolutivas_globales": [
     "La robustez ante fallos de marcas no estructuradas requiere respaldar la búsqueda con regex sobre los nodos de texto de origen y fabricante.",
     "El sistema ha demostrado resiliencia al escalar el error al Guardián y reintentar la generación. Se debe asegurar que el prompt de generación enfatice la prohibición de asignaciones encadenadas y el manejo estricto de campos nulos.",
