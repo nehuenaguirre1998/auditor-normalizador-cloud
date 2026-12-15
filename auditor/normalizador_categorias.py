@@ -182,8 +182,12 @@ def _extraer_breadcrumb_url(url: str) -> str:
 
 
 def _es_categoria_basura_o_ambigua(c1: str, c2: str, c3: str = "") -> bool:
-    niveles = [slug_texto(v) for v in (c1, c2, c3)]
-    if any(nivel in CATEGORIAS_BASURA for nivel in niveles):
+    valores = (c1, c2, c3)
+    niveles = [slug_texto(v) for v in valores]
+    # Cat3 es opcional; los niveles 1 y 2 no pueden estar vacíos.
+    if not niveles[0] or not niveles[1]:
+        return True
+    if any(nivel and nivel in CATEGORIAS_BASURA for nivel in niveles):
         return True
     if any("/" in v or ">" in v for v in (c2, c3)):
         return True
@@ -237,13 +241,25 @@ def normalizar_categorias_lote(
 
     for raw_key, items in grupos.items():
         fuzzy_key = tuple(slug_texto(value) for value in raw_key)
-        if raw_key in exacto:
-            par = exacto[raw_key]
-            for item in items:
-                mapa_ean_cats[str(item["ean"]).strip()] = par
-                resumen["0_tokens"] += 1
-        elif fuzzy_key in fuzzy:
-            par = fuzzy[fuzzy_key]
+        par = exacto.get(raw_key) or fuzzy.get(fuzzy_key)
+        # Los scrapers antiguos pueden no proporcionar cat3. En ese caso solo
+        # aceptar la regla si todas las variantes cat3 posibles llevan al mismo
+        # destino; si hay destinos distintos, exigir revisión.
+        if par is None and not raw_key[2]:
+            candidatos = {
+                destino for clave, destino in exacto.items()
+                if clave[:2] == raw_key[:2]
+            }
+            if not candidatos:
+                fuzzy_prefix = fuzzy_key[:2]
+                candidatos = {
+                    destino for clave, destino in fuzzy.items()
+                    if clave[:2] == fuzzy_prefix
+                }
+            if len(candidatos) == 1:
+                par = next(iter(candidatos))
+
+        if par is not None:
             for item in items:
                 mapa_ean_cats[str(item["ean"]).strip()] = par
                 resumen["0_tokens"] += 1
