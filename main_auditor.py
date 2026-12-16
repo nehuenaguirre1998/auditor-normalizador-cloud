@@ -65,7 +65,8 @@ def ejecutar_auditoria_cloud() -> None:
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
-            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
+            print(f"[ESPERA ACTIVA] 0 pendientes. Forzando recarga de diccionario y re-lectura en 45s (quedan {restante}s)...", flush=True)
+            reglas_cat_maestro = cargar_plantillas_categorias_maestro()
             time.sleep(45)
             continue
 
