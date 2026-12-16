@@ -133,7 +133,12 @@ def ejecutar_auditoria_cloud() -> None:
         total_auditadas += guardados
 
         if not AUDITOR_DRY_RUN and AUDITOR_ENABLE_LEARNING:
-            registrar_observaciones_aprendizaje(pendientes, mapa_marcas, mapa_cats)
+            eans_con_decision_completa = {str(item["ean"]) for item in payload_update}
+            filas_con_decision = [
+                item for item in pendientes
+                if str(item.get("ean") or "").strip() in eans_con_decision_completa
+            ]
+            registrar_observaciones_aprendizaje(filas_con_decision, mapa_marcas, mapa_cats)
         elif not AUDITOR_DRY_RUN:
             print("[MEMORIA] Aprendizaje observacional deshabilitado por configuración.", flush=True)
 
