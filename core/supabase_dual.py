@@ -292,6 +292,9 @@ def obtener_codigo_scraper_cloud(archivo_py: str) -> Optional[str]:
 
 
 def guardar_codigo_scraper_cloud(archivo_py: str, codigo: str) -> bool:
+    if AUDITOR_DRY_RUN:
+        print(f"[DRY-RUN] Se omite escritura de scrapers_codigo ({archivo_py}).", flush=True)
+        return False
     try:
         sb_scrapers().table("scrapers_codigo").upsert(
             {
