@@ -56,6 +56,9 @@ def ejecutar_auditoria_cloud() -> None:
     ronda = 0
 
     while (time.monotonic() - inicio) < (limite_seg - 65):
+        # Limitar el tamaño del set de exclusión para evitar bloqueos de memoria y omisiones excesivas
+        if len(eans_omitidos_corrida) > 500:
+            eans_omitidos_corrida.clear()
         pendientes = leer_productos_pendientes_auditoria(
             limite=FILAS_POR_RONDA,
             excluir_eans=eans_omitidos_corrida,
