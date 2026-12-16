@@ -225,10 +225,21 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
     for i in range(0, len(filas_actualizadas), 300):
         chunk = filas_actualizadas[i : i + 300]
         resp = sb.rpc("aplicar_auditoria_lote", {"p_items": chunk}).execute()
-        if isinstance(resp.data, int):
-            total += resp.data
+        dato = resp.data
+        if isinstance(dato, int) and not isinstance(dato, bool):
+            aplicadas = dato
+        elif isinstance(dato, list) and len(dato) == 1 and isinstance(dato[0], dict):
+            valores = list(dato[0].values())
+            aplicadas = valores[0] if len(valores) == 1 and isinstance(valores[0], int) else None
         else:
-            total += len(chunk)
+            aplicadas = None
+
+        if aplicadas is None or aplicadas < 0 or aplicadas > len(chunk):
+            raise RuntimeError(
+                "La RPC aplicar_auditoria_lote devolvió un resultado inesperado; "
+                "no se puede confirmar cuántas filas fueron actualizadas."
+            )
+        total += aplicadas
     return total
 
 
