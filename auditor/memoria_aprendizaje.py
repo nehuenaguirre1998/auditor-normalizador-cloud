@@ -158,19 +158,22 @@ def registrar_observaciones_aprendizaje(
         return 0
 
     cloud = cargar_estado_scrapers(CLAVE_MEMORIA)
-    memoria_actual = cloud if isinstance(cloud, dict) else _cargar_local()
+    memoria_actual = cloud if isinstance(cloud, dict) and isinstance(cloud.get("eventos"), dict) and cloud.get("eventos") else _cargar_local()
     memoria_nueva = fusionar_memoria(memoria_actual, observaciones)
 
     # Supabase es la fuente compartida; el JSON local queda como respaldo operativo.
     guardado_cloud = guardar_estado_scrapers(CLAVE_MEMORIA, memoria_nueva)
-    if guardado_cloud:
+    try:
         _guardar_local(memoria_nueva)
+    except OSError as exc:
+        print(f"[MEMORIA AVISO] No se pudo actualizar el respaldo local: {exc}", flush=True)
+
+    if guardado_cloud:
         print(
             f"[MEMORIA] {len(observaciones)} patrones observados; "
             f"{memoria_nueva['total_eventos']} firmas acumuladas en Supabase.",
             flush=True,
         )
     else:
-        _guardar_local(memoria_nueva)
-        print("[MEMORIA AVISO] Supabase no confirmó la escritura; se guardó respaldo local.", flush=True)
+        print("[MEMORIA AVISO] Supabase no confirmó la escritura; el respaldo local contiene la última memoria disponible.", flush=True)
     return len(observaciones)
