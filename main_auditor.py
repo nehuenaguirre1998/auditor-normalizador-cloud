@@ -9,6 +9,7 @@ from core.config import (
     AUDITOR_DRY_RUN,
     AUDITOR_ENABLE_LEARNING,
     AUDITOR_MAX_RONDAS,
+    AUDITOR_PERSISTIR_REGLAS,
     FILAS_POR_RONDA,
     MAX_MINUTOS_CORRIDA,
 )
@@ -130,6 +131,9 @@ def ejecutar_auditoria_cloud() -> None:
             scrapers_parcheados.extend(parches)
         elif not AUDITOR_DRY_RUN:
             print("[ENSAYO CONTROLADO] Se omite aprendizaje persistente y parcheo de scrapers.", flush=True)
+
+        if res_c["reglas_guardadas"] > 0 and AUDITOR_PERSISTIR_REGLAS:
+            reglas_cat_maestro = cargar_plantillas_categorias_maestro()
 
         if AUDITOR_DRY_RUN:
             print(f"[DRY-RUN] Productos que habrían quedado listos para actualizar: {len(payload_update)}. No se escribió ninguno.", flush=True)
