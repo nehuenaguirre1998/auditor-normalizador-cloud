@@ -83,19 +83,31 @@ def consultar_gemini(
 
     ordenadas = sorted(keys, key=lambda k: 0 if _COOLDOWN.get(k, 0.0) <= ahora else 1)
     ultimo_err: Optional[Exception] = None
+    disponibles = [k for k in ordenadas if _COOLDOWN.get(k, 0.0) <= ahora]
+    if not disponibles:
+        proximo = min(_COOLDOWN.get(k, ahora) for k in ordenadas)
+        espera = max(0, int(proximo - ahora))
+        raise RuntimeError(
+            f"Todas las Gemini API Keys están en cooldown; reintentar en aproximadamente {espera}s."
+        )
 
-    for key in ordenadas:
+    for key in disponibles:
         idx = keys.index(key) + 1
-        if _COOLDOWN.get(key, 0.0) > time.monotonic() and len(ordenadas) > 1:
-            continue
 
         for modelo in MODELOS_OPERATIVOS:
             reintentos = 2 if len(ordenadas) == 1 else 1
             for r in range(reintentos):
                 try:
-                    with ThreadPoolExecutor(max_workers=1) as pool:
-                        fut = pool.submit(_llamar_sync, key, modelo, prompt, schema_cls)
+                    pool = ThreadPoolExecutor(max_workers=1)
+                    fut = pool.submit(_llamar_sync, key, modelo, prompt, schema_cls)
+                    try:
                         texto = fut.result(timeout=TIMEOUT_GEMINI_SEG)
+                    finally:
+                        # No usar el context manager: shutdown(wait=True) esperaría al hilo
+                        # incluso después del timeout y anularía el límite de la llamada.
+                        if not fut.done():
+                            fut.cancel()
+                        pool.shutdown(wait=False, cancel_futures=True)
 
                     etiqueta = f"{modelo} (Key #{idx}/{len(keys)})"
                     with _LOCK:
