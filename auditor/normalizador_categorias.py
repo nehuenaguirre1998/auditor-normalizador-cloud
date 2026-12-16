@@ -2,9 +2,8 @@ import json
 import re
 from collections import defaultdict
 from typing import Any, Dict, List, Tuple
+from urllib.parse import unquote, urlparse
 
-import requests
-from bs4 import BeautifulSoup
 from pydantic import BaseModel, Field
 
 from auditor.extractor_unidad import singular_basico, slug_texto
@@ -12,13 +11,7 @@ from core.config import CATEGORIAS_BASURA, RUBROS_MAESTROS
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import guardar_reglas_categorias_maestro
 
-HEADERS_HTTP = {
-    "User-Agent": (
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-    ),
-    "Accept-Language": "es-AR,es;q=0.9",
-}
+_MAPA_RUBROS_SLUG: Dict[str, str] = {slug_texto(r): r for r in RUBROS_MAESTROS}
 
 
 class VeredictoBucketCat(BaseModel):
@@ -44,6 +37,22 @@ class PlanFilasCat(BaseModel):
     resultados: List[VeredictoFilaCat]
 
 
+def _resolver_rubro_maestro(valor: str) -> str:
+    limpio = str(valor or "").strip()
+    if not limpio:
+        return ""
+    if limpio in RUBROS_MAESTROS:
+        return limpio
+    s = slug_texto(limpio)
+    if s in _MAPA_RUBROS_SLUG:
+        return _MAPA_RUBROS_SLUG[s]
+    if len(s) >= 5:
+        for rubro_slug, rubro_canon in _MAPA_RUBROS_SLUG.items():
+            if rubro_slug.startswith(s) or s.startswith(rubro_slug):
+                return rubro_canon
+    return ""
+
+
 def construir_diccionarios_categorias(
     reglas_maestro: List[Dict[str, Any]],
 ) -> Tuple[
@@ -56,11 +65,9 @@ def construir_diccionarios_categorias(
     arbol: Dict[str, set] = {r: set() for r in RUBROS_MAESTROS}
 
     for r in reglas_maestro:
-        nc1 = str(r.get("norm_cat1") or "").strip()
+        nc1 = _resolver_rubro_maestro(str(r.get("norm_cat1") or ""))
         nc2 = str(r.get("norm_cat2") or "").strip()
-        # No incorporar reglas históricas que normalicen a categorías genéricas.
-        # Una plantilla inválida contaminaría todos los productos que hagan match.
-        if nc1 not in RUBROS_MAESTROS or not nc2 or _es_categoria_basura_o_ambigua(nc1, nc2):
+        if not nc1 or not nc2 or _es_categoria_basura_o_ambigua(nc1, nc2):
             continue
         rc1 = str(r.get("raw_cat1") or "").strip()
         rc2 = str(r.get("raw_cat2") or "").strip()
@@ -68,10 +75,10 @@ def construir_diccionarios_categorias(
 
         arbol[nc1].add(nc2)
         if not rc3:
-            exacto[(rc1, rc2)] = (nc1, nc2)
-            fuzzy[(slug_texto(rc1), slug_texto(rc2))] = (nc1, nc2)
+            exacto[(rc1, rc2)] = (nc1, rc2)
+            fuzzy[(slug_texto(rc1), slug_texto(rc2))] = (nc1, rc2)
         else:
-            exacto.setdefault((rc1, rc2), (nc1, nc2))
+            exacto.setdefault((rc1, rc2), (nc1, rc2))
             fuzzy.setdefault((slug_texto(rc1), slug_texto(rc2)), (nc1, nc2))
 
     arbol_ordenado = {k: sorted(v, key=lambda x: slug_texto(x)) for k, v in arbol.items()}
@@ -92,28 +99,18 @@ def _canonicalizar_subcat(c1: str, c2_raw: str, arbol: Dict[str, List[str]]) -> 
 
 
 def _extraer_breadcrumb_url(url: str) -> str:
-    if not url or not url.startswith("http"):
+    """Extrae pistas semánticas directamente del path/slug de la URL sin bloquear con HTTP."""
+    if not url:
         return ""
     try:
-        resp = requests.get(url, headers=HEADERS_HTTP, timeout=7)
-        if resp.status_code != 200:
-            return ""
-        soup = BeautifulSoup(resp.text, "html.parser")
-        pistas: List[str] = []
-        if soup.title and soup.title.string:
-            pistas.append(f"Title: {soup.title.string.strip()[:100]}")
-        for el in soup.find_all(
-            lambda t: t.name in ("nav", "ol", "ul", "div")
-            and any(
-                kw in (" ".join(t.get("class") or []) + " " + str(t.get("id") or "")).lower()
-                for kw in ("breadcrumb", "miga", "ruta", "category", "categoria")
-            )
-        ):
-            txt = " > ".join(s.strip() for s in el.stripped_strings if len(s.strip()) < 45)
-            if 4 < len(txt) < 200:
-                pistas.append(f"Breadcrumb: {txt}")
-                break
-        return " | ".join(pistas)[:320]
+        path = unquote(urlparse(url).path or "")
+        segmentos = [
+            re.sub(r"[-_]+", " ", seg).strip()
+            for seg in path.split("/")
+            if seg and seg.lower() not in {"producto", "productos", "product", "products", "p", "item", "tienda", "shop", "catalogo"}
+            and not seg.isdigit()
+        ]
+        return " > ".join(segmentos)[:220]
     except Exception:
         return ""
 
@@ -145,12 +142,6 @@ def normalizar_categorias_lote(
     mapa_marcas: Dict[str, str],
     reglas_maestro: List[Dict[str, Any]],
 ) -> Tuple[Dict[str, Tuple[str, str]], Dict[str, Dict[str, int]], Dict[str, int]]:
-    """
-    Devuelve:
-      - mapa_ean_cats: {ean: (norm_cat1, norm_cat2)}
-      - stats_por_tienda: {tienda: {"total": N, "basura_cat": K}}
-      - resumen: {"0_tokens": X, "gemini_bloques": Y, "gemini_url_fila": Z, "reglas_guardadas": W}
-    """
     exacto, fuzzy, arbol = construir_diccionarios_categorias(reglas_maestro)
     mapa_ean_cats: Dict[str, Tuple[str, str]] = {}
     stats_tienda: Dict[str, Dict[str, int]] = defaultdict(lambda: {"total": 0, "basura_cat": 0})
@@ -193,7 +184,6 @@ def normalizar_categorias_lote(
         else:
             pendientes_buckets.append(((rc1, rc2), items))
 
-    # Construir referencia compacta del árbol maestro de Supabase #2
     lineas_arbol = []
     for rubro in RUBROS_MAESTROS:
         subs = arbol.get(rubro, [])
@@ -238,14 +228,15 @@ def normalizar_categorias_lote(
                 continue
             vistos.add(v.id)
             (rc1, rc2), items = lote_b[v.id]
+            nc1_resuelto = _resolver_rubro_maestro(v.norm_cat1)
 
             if (
                 v.accion == "MAPEAR_BLOQUE"
-                and v.norm_cat1 in RUBROS_MAESTROS
+                and nc1_resuelto
                 and v.norm_cat2.strip()
                 and slug_texto(v.norm_cat2) not in CATEGORIAS_BASURA
             ):
-                nc1 = v.norm_cat1
+                nc1 = nc1_resuelto
                 nc2 = _canonicalizar_subcat(nc1, v.norm_cat2, arbol)
                 if any(_motivo_incoherencia_categoria(str(it.get("nombre") or ""), nc1, nc2) for it in items):
                     filas_individuales.extend(items)
@@ -267,26 +258,24 @@ def normalizar_categorias_lote(
             if idx not in vistos:
                 filas_individuales.extend(items)
 
-    # 2) Productos de buckets basura/ambiguos: inspeccionar nombre + marca + URL real
-    for j in range(0, len(filas_individuales), 25):
-        sub = filas_individuales[j : j + 25]
+    # 2) Productos sin categoría previa o de buckets ambiguos: lotes de 60 sin bloqueo HTTP
+    for j in range(0, len(filas_individuales), 60):
+        sub = filas_individuales[j : j + 60]
         items_f = []
         for it in sub:
             ean = it["ean"]
             url = str(it.get("url") or "")
-            pista_url = _extraer_breadcrumb_url(url) if url else ""
             items_f.append(
                 {
                     "ean": ean,
                     "nombre": str(it.get("nombre") or "")[:130],
                     "marca": mapa_marcas.get(ean, ""),
-                    "url": url[:140],
-                    "pista_web": pista_url,
+                    "pista_url": _extraer_breadcrumb_url(url),
                 }
             )
 
         prompt_f = (
-            "Clasificá cada producto individual en `(norm_cat1, norm_cat2)` usando su `nombre`, `marca`, `url` y `pista_web`.\n"
+            "Clasificá cada producto individual en `(norm_cat1, norm_cat2)` usando su `nombre`, `marca` y `pista_url`.\n"
             "Usá estrictamente los rubros del CATÁLOGO MAESTRO y reutilizá sus subcategorías existentes.\n\n"
             f"CATÁLOGO MAESTRO:\n{texto_arbol}\n\n"
             f"PRODUCTOS:\n{json.dumps(items_f, ensure_ascii=False, separators=(',', ':'))}"
@@ -299,23 +288,21 @@ def normalizar_categorias_lote(
         for it in sub:
             ean = it["ean"]
             res_f = por_ean.get(ean)
+            nc1_resuelto = _resolver_rubro_maestro(res_f.norm_cat1) if res_f else ""
             if (
                 res_f
-                and res_f.norm_cat1 in RUBROS_MAESTROS
+                and nc1_resuelto
                 and res_f.norm_cat2.strip()
                 and slug_texto(res_f.norm_cat2) not in CATEGORIAS_BASURA
             ):
-                nc1 = res_f.norm_cat1
+                nc1 = nc1_resuelto
                 nc2 = _canonicalizar_subcat(nc1, res_f.norm_cat2, arbol)
                 if _motivo_incoherencia_categoria(str(it.get("nombre") or ""), nc1, nc2):
                     resumen["rechazadas_semantica"] += 1
                     continue
                 mapa_ean_cats[ean] = (nc1, nc2)
                 resumen["gemini_url_fila"] += 1
-            # Si Gemini no devuelve una decisión completa y válida, el EAN queda
-            # fuera del mapa: main_auditor lo conserva pendiente para otra ronda.
 
-    # Última barrera para cualquier origen: reglas exactas, fuzzy o Gemini.
     nombres_por_ean = {str(f.get("ean") or ""): str(f.get("nombre") or "") for f in filas}
     for ean, (nc1, nc2) in list(mapa_ean_cats.items()):
         if _motivo_incoherencia_categoria(nombres_por_ean.get(ean, ""), nc1, nc2):
