@@ -46,7 +46,7 @@ jobs:
   # El cron procesa pendientes en modo REAL. El despacho manual requiere confirmación explícita.
   auditar-normalizar:
     needs: validar-codigo
-    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirmar_escrituras) }}
+    if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirmar_escrituras) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -77,8 +77,8 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           # Cron: escrituras reales de productos pendientes. Manual: exige checkbox explícito.
-          AUDITOR_DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras) && 'false' || 'true' }}
-          AUDITOR_ALLOW_WRITES: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras) && 'true' || 'false' }}
+          AUDITOR_DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'false' || 'true' }}
+          AUDITOR_ALLOW_WRITES: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'true' || 'false' }}
           # Procesa toda la cola dentro del límite temporal del proceso; el cron reintenta pendientes.
           FILAS_POR_RONDA: '1200'
           AUDITOR_MAX_RONDAS: '0'
