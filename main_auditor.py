@@ -85,6 +85,12 @@ def ejecutar_auditoria_cloud() -> None:
         total_cats_0tok += res_c["0_tokens"]
         total_cats_gemini += res_c["gemini_bloques"] + res_c["gemini_url_fila"]
         nuevas_reglas_cat += res_c["reglas_guardadas"]
+        if res_c.get("rechazadas_semantica", 0):
+            print(
+                f"[VALIDACIÓN SEMÁNTICA] {res_c['rechazadas_semantica']} clasificaciones rechazadas; "
+                "los productos permanecen pendientes y no se escriben.",
+                flush=True,
+            )
 
         payload_update: List[Dict[str, Any]] = []
         sin_decision = 0
