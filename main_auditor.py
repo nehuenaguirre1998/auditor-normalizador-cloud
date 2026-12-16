@@ -49,6 +49,9 @@ def ejecutar_auditoria_cloud() -> None:
         pendientes = leer_productos_pendientes_auditoria(limite=FILAS_POR_RONDA)
 
         if not pendientes:
+            if AUDITOR_DRY_RUN:
+                print("[DRY-RUN] No hay productos pendientes. Fin de la prueba.", flush=True)
+                break
             restante = int((limite_seg - 65) - (time.monotonic() - inicio))
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
@@ -120,6 +123,10 @@ def ejecutar_auditoria_cloud() -> None:
 
         if res_c["reglas_guardadas"] > 0:
             reglas_cat_maestro = cargar_plantillas_categorias_maestro()
+
+        if AUDITOR_DRY_RUN:
+            print(f"[DRY-RUN] Productos que habrían quedado listos para actualizar: {len(payload_update)}. No se escribió ninguno.", flush=True)
+            break
 
         print(
             f"  -> Guardados: {guardados} | Marcas (0-tok: {res_m['0_tokens']}, rescatadas: {res_m['rescatadas_nombre']}) | "
