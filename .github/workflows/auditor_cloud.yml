@@ -14,7 +14,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Pausa de seguridad: no ejecutar contra Supabase hasta validar PK, RPC, RLS y staging.
   auditar-normalizar:
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
