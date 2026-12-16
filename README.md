@@ -410,3 +410,23 @@ Esta revisión fue estática sobre el contenido versionado. No se inspeccionaron
 - [Supabase — Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [GitHub Actions — Secrets](https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions)
 - [GitHub Actions — permisos de GITHUB_TOKEN](https://docs.github.com/en/actions/security-guides/automatic-token-authentication)
+
+
+### Informe de calidad de la memoria observacional
+
+Con las credenciales de lectura de Supabase configuradas en el entorno:
+
+```bash
+python -m auditor.reporte_memoria
+```
+
+El comando lee `auditor_memoria_aprendizaje_v1` desde `pipeline_estado` y genera
+un informe Markdown. Para exportar JSON o cambiar el umbral de recurrencia:
+
+```bash
+python -m auditor.reporte_memoria --formato json --salida memoria-reporte.json
+python -m auditor.reporte_memoria --min-apariciones 10
+```
+
+Es una operación de solo lectura: no modifica reglas maestras, memoria ni scrapers.
+Los candidatos requieren validación humana y no deben tratarse como reglas aprobadas.
