@@ -6,7 +6,7 @@ from auditor.extractor_unidad import extraer_presentacion_unidad
 from auditor.normalizador_categorias import normalizar_categorias_lote
 from auditor.saneador_marcas import auditar_y_normalizar_marcas
 from core.config import AUDITOR_DRY_RUN, FILAS_POR_RONDA, MAX_MINUTOS_CORRIDA
-from core.gemini_client import estadisticas_gemini
+from core.gemini_client import GeminiCooldownError, estadisticas_gemini
 from core.supabase_dual import (
     actualizar_productos_auditados,
     cargar_diccionario_marcas_maestro,
@@ -158,6 +158,17 @@ if __name__ == "__main__":
         try:
             ejecutar_auditoria_cloud()
             break
+        except GeminiCooldownError as exc:
+            print(f"[COOLDOWN GEMINI] {exc}", flush=True)
+            if intento == 0:
+                espera = exc.retry_after + 1
+                print(
+                    f"[REINTENTO] Esperando {int(espera)}s para que venza el cooldown antes de repetir.",
+                    flush=True,
+                )
+                time.sleep(espera)
+                continue
+            raise
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
             if intento == 0:
