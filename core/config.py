@@ -28,6 +28,7 @@ TIMEOUT_GEMINI_SEG = 55
 # Tiempos y tamaños de lote
 MAX_MINUTOS_CORRIDA = int(os.getenv("MAX_MINUTOS_CORRIDA", "13"))
 FILAS_POR_RONDA = int(os.getenv("FILAS_POR_RONDA", "1200"))
+AUDITOR_DRY_RUN = os.getenv("AUDITOR_DRY_RUN", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 # Archivos locales de memoria evolutiva
 MEMORIA_PATRONES_FILE = os.path.join(BASE_DIR, "memoria_patrones.json")
