@@ -1,5 +1,5 @@
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Set
 
 from auditor.memoria_aprendizaje import registrar_observaciones_aprendizaje
 from auditor.extractor_unidad import extraer_presentacion_unidad
@@ -52,10 +52,14 @@ def ejecutar_auditoria_cloud() -> None:
     nuevas_reglas_cat = 0
     nuevas_reglas_marca = 0
     scrapers_parcheados: List[str] = []
+    eans_omitidos_corrida: Set[str] = set()
     ronda = 0
 
     while (time.monotonic() - inicio) < (limite_seg - 65):
-        pendientes = leer_productos_pendientes_auditoria(limite=FILAS_POR_RONDA)
+        pendientes = leer_productos_pendientes_auditoria(
+            limite=FILAS_POR_RONDA,
+            excluir_eans=eans_omitidos_corrida,
+        )
 
         if not pendientes:
             if AUDITOR_DRY_RUN:
@@ -96,10 +100,10 @@ def ejecutar_auditoria_cloud() -> None:
         sin_decision = 0
         for it in pendientes:
             ean = str(it.get("ean") or "").strip()
-            # Una fila solo se cierra si ambos normalizadores entregaron una decisión.
-            # Los faltantes quedan auditado=false y podrán reintentarse en otra corrida.
             if not ean or ean not in mapa_marcas or ean not in mapa_cats:
                 sin_decision += 1
+                if ean:
+                    eans_omitidos_corrida.add(ean)
                 continue
 
             m_norm = str(mapa_marcas[ean] or "").strip()
@@ -108,6 +112,7 @@ def ejecutar_auditoria_cloud() -> None:
             nc2 = str(nc2 or "").strip()
             if not m_norm or not nc1 or not nc2:
                 sin_decision += 1
+                eans_omitidos_corrida.add(ean)
                 continue
 
             nombre = str(it.get("nombre") or "").strip()
@@ -126,7 +131,7 @@ def ejecutar_auditoria_cloud() -> None:
         if sin_decision:
             print(
                 f"[PENDIENTES CONSERVADOS] {sin_decision} productos sin decisión completa "
-                "de marca/categoría; permanecen sin auditar.",
+                "de marca/categoría; permanecen sin auditar y se saltan en esta corrida.",
                 flush=True,
             )
         guardados = actualizar_productos_auditados(payload_update) if payload_update else 0
@@ -201,8 +206,6 @@ if __name__ == "__main__":
             if AUDITOR_MAX_RONDAS > 0:
                 raise
             if intento == 0:
-                # No modificar módulos .py en caliente: los imports ya cargados no se
-                # recargan y el segundo intento ejecutaría el código anterior.
                 print(
                     "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
                     flush=True,
