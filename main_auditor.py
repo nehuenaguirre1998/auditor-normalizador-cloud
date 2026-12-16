@@ -171,6 +171,8 @@ if __name__ == "__main__":
             break
         except GeminiCooldownError as exc:
             print(f"[COOLDOWN GEMINI] {exc}", flush=True)
+            if AUDITOR_MAX_RONDAS > 0:
+                raise
             if intento == 0:
                 espera = exc.retry_after + 1
                 print(
@@ -182,6 +184,8 @@ if __name__ == "__main__":
             raise
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
+            if AUDITOR_MAX_RONDAS > 0:
+                raise
             if intento == 0:
                 # No modificar módulos .py en caliente: los imports ya cargados no se
                 # recargan y el segundo intento ejecutaría el código anterior.
