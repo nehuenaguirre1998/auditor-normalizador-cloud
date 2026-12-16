@@ -5,7 +5,13 @@ from auditor.evolucion_memoria import registrar_aprendizaje_y_parchear_scrapers
 from auditor.extractor_unidad import extraer_presentacion_unidad
 from auditor.normalizador_categorias import normalizar_categorias_lote
 from auditor.saneador_marcas import auditar_y_normalizar_marcas
-from core.config import AUDITOR_DRY_RUN, FILAS_POR_RONDA, MAX_MINUTOS_CORRIDA
+from core.config import (
+    AUDITOR_DRY_RUN,
+    AUDITOR_ENABLE_LEARNING,
+    AUDITOR_MAX_RONDAS,
+    FILAS_POR_RONDA,
+    MAX_MINUTOS_CORRIDA,
+)
 from core.gemini_client import GeminiCooldownError, estadisticas_gemini
 from core.supabase_dual import (
     actualizar_productos_auditados,
@@ -23,6 +29,8 @@ def ejecutar_auditoria_cloud() -> None:
 
     print("==================================================================", flush=True)
     print(f"AUDITOR Y NORMALIZADOR CLOUD INICIADO | Tope: {MAX_MINUTOS_CORRIDA}m", flush=True)
+    if AUDITOR_MAX_RONDAS:
+        print(f"[LIMITE] Máximo de rondas configurado: {AUDITOR_MAX_RONDAS}.", flush=True)
     print("==================================================================", flush=True)
     if AUDITOR_DRY_RUN:
         print("[DRY-RUN] Modo seguro: lectura y normalización habilitadas; todas las escrituras están bloqueadas.", flush=True)
@@ -117,12 +125,11 @@ def ejecutar_auditoria_cloud() -> None:
         guardados = actualizar_productos_auditados(payload_update) if payload_update else 0
         total_auditadas += guardados
 
-        if not AUDITOR_DRY_RUN:
+        if not AUDITOR_DRY_RUN and AUDITOR_ENABLE_LEARNING:
             parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
             scrapers_parcheados.extend(parches)
-
-        if res_c["reglas_guardadas"] > 0:
-            reglas_cat_maestro = cargar_plantillas_categorias_maestro()
+        elif not AUDITOR_DRY_RUN:
+            print("[ENSAYO CONTROLADO] Se omite aprendizaje persistente y parcheo de scrapers.", flush=True)
 
         if AUDITOR_DRY_RUN:
             print(f"[DRY-RUN] Productos que habrían quedado listos para actualizar: {len(payload_update)}. No se escribió ninguno.", flush=True)
@@ -133,6 +140,10 @@ def ejecutar_auditoria_cloud() -> None:
             f"Cats (0-tok: {res_c['0_tokens']}, Gemini: {res_c['gemini_bloques'] + res_c['gemini_url_fila']})",
             flush=True,
         )
+
+        if AUDITOR_MAX_RONDAS > 0 and ronda >= AUDITOR_MAX_RONDAS:
+            print(f"[LIMITE] Se alcanzó el máximo de {AUDITOR_MAX_RONDAS} ronda(s). Fin de ejecución controlada.", flush=True)
+            break
 
     duracion_min = round((time.monotonic() - inicio) / 60.0, 1)
     st_gem = estadisticas_gemini()
