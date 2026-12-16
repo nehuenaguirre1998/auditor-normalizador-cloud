@@ -1,6 +1,9 @@
 name: Auditor y Normalizador Cloud
 
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "*/25 * * * *"
   workflow_dispatch:
@@ -14,6 +17,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validar-codigo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Validar sintaxis Python
+        run: python -m compileall -q .
+      - name: Ejecutar pruebas de regresión
+        run: python -m unittest discover -s tests -v
+
   # Pausa de seguridad: reactivar solo tras validar el esquema/RPC y desplegar el hardening.
   auditar-normalizar:
     if: ${{ false }}
