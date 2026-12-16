@@ -218,7 +218,12 @@ def normalizar_categorias_lote(
             vistos.add(v.id)
             (rc1, rc2), items = lote_b[v.id]
 
-            if v.accion == "MAPEAR_BLOQUE" and v.norm_cat1 in RUBROS_MAESTROS and v.norm_cat2.strip():
+            if (
+                v.accion == "MAPEAR_BLOQUE"
+                and v.norm_cat1 in RUBROS_MAESTROS
+                and v.norm_cat2.strip()
+                and slug_texto(v.norm_cat2) not in CATEGORIAS_BASURA
+            ):
                 nc1 = v.norm_cat1
                 nc2 = _canonicalizar_subcat(nc1, v.norm_cat2, arbol)
                 arbol.setdefault(nc1, [])
