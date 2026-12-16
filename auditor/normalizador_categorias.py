@@ -119,7 +119,7 @@ def _extraer_breadcrumb_url(url: str) -> str:
 def _es_categoria_basura_o_ambigua(c1: str, c2: str) -> bool:
     s1 = slug_texto(c1)
     s2 = slug_texto(c2)
-    return (s1 in CATEGORIAS_BASURA) or (s2 in CATEGORIAS_BASURA and s1 in CATEGORIAS_BASURA)
+    return s1 in CATEGORIAS_BASURA or s2 in CATEGORIAS_BASURA
 
 
 def normalizar_categorias_lote(
@@ -270,13 +270,18 @@ def normalizar_categorias_lote(
         for it in sub:
             ean = it["ean"]
             res_f = por_ean.get(ean)
-            if res_f and res_f.norm_cat1 in RUBROS_MAESTROS and res_f.norm_cat2.strip():
+            if (
+                res_f
+                and res_f.norm_cat1 in RUBROS_MAESTROS
+                and res_f.norm_cat2.strip()
+                and slug_texto(res_f.norm_cat2) not in CATEGORIAS_BASURA
+            ):
                 nc1 = res_f.norm_cat1
                 nc2 = _canonicalizar_subcat(nc1, res_f.norm_cat2, arbol)
                 mapa_ean_cats[ean] = (nc1, nc2)
                 resumen["gemini_url_fila"] += 1
-            else:
-                mapa_ean_cats[ean] = ("Almacén", "Varios")
+            # Si Gemini no devuelve una decisión completa y válida, el EAN queda
+            # fuera del mapa: main_auditor lo conserva pendiente para otra ronda.
 
     if reglas_nuevas_maestro:
         resumen["reglas_guardadas"] = guardar_reglas_categorias_maestro(reglas_nuevas_maestro)
