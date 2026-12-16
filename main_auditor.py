@@ -185,17 +185,10 @@ if __name__ == "__main__":
             break
         except GeminiCooldownError as exc:
             print(f"[COOLDOWN GEMINI] {exc}", flush=True)
-            if AUDITOR_MAX_RONDAS > 0:
-                raise
-            if intento == 0:
-                espera = exc.retry_after + 1
-                print(
-                    f"[REINTENTO] Esperando {int(espera)}s para que venza el cooldown antes de repetir.",
-                    flush=True,
-                )
-                time.sleep(espera)
-                continue
-            raise
+            espera = max(exc.retry_after + 5, 60)
+            print(f"[REINTENTO] Esperando {int(espera)}s antes de reintentar.", flush=True)
+            time.sleep(espera)
+            continue
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
             if AUDITOR_MAX_RONDAS > 0:
