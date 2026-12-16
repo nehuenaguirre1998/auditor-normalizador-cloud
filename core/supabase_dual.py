@@ -2,7 +2,7 @@ import html
 import json
 import urllib.request
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from supabase import Client, create_client
 
@@ -210,12 +210,16 @@ def guardar_reglas_marcas_maestro(reglas: List[Dict[str, str]]) -> int:
 # ==============================================================================
 # SUPABASE SCRAPERS (LECTURA CRUDOS + RPC ATÓMICO + PIPELINE_ESTADO)
 # ==============================================================================
-def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, Any]]:
+def leer_productos_pendientes_auditoria(
+    limite: int = 1200,
+    excluir_eans: Optional[Set[str]] = None,
+) -> List[Dict[str, Any]]:
     sb = sb_scrapers()
     filas: List[Dict[str, Any]] = []
+    omitidos = excluir_eans or set()
     offset = 0
     while len(filas) < limite:
-        pedir = min(1000, limite - len(filas))
+        pedir = 1000
         resp = (
             sb.table("productos")
             .select("ean,nombre,marca,cat1,cat2,url,tienda")
@@ -224,7 +228,13 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
             .execute()
         )
         chunk = resp.data or []
-        filas.extend(chunk)
+        for row in chunk:
+            ean = str(row.get("ean") or "").strip()
+            if ean and ean in omitidos:
+                continue
+            filas.append(row)
+            if len(filas) >= limite:
+                break
         if len(chunk) < pedir:
             break
         offset += len(chunk)
