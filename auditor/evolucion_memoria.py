@@ -7,12 +7,9 @@ from typing import Any, Dict, List
 from pydantic import BaseModel, Field
 
 from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
-from core.gemini_client import consultar_gemini
 from core.supabase_dual import (
     cargar_estado_scrapers,
-    guardar_codigo_scraper_cloud,
     guardar_estado_scrapers,
-    obtener_codigo_scraper_cloud,
 )
 
 DEFAULT_MEMORIA: Dict[str, Any] = {
@@ -87,43 +84,8 @@ def registrar_aprendizaje_y_parchear_scrapers(
                 }
             )
 
+    # El auditor no modifica código de scrapers. Solo registra memoria y métricas.
     acciones_realizadas: List[str] = []
-
-    for info in tiendas_problematicas[:4]:
-        tienda = info["tienda"]
-        slug = _slug_dominio(tienda)
-        archivo_py = f"scraper_{slug}.py"
-        codigo_py = obtener_codigo_scraper_cloud(archivo_py)
-        if not codigo_py:
-            continue
-
-        prompt = (
-            "Eres un ingeniero senior de Web Scraping en Python.\n"
-            f"El auditor detectó alta tasa de datos sucios en `{archivo_py}` ({tienda}): "
-            f"marcas erróneas={info['marcas_sucias']}, categorías basura={info['cats_basura']}.\n\n"
-            "TAREA:\n"
-            "1. Revisá `extraer_producto(url, html)` en el código actual.\n"
-            "2. Corregilo para que:\n"
-            "   - NO saque `marca` de `nombre.split()[0]` ni palabras genéricas ('Gaseosa', 'Pack', 'Oferta'); si no hay marca real en JSON-LD/meta/atributos, devolver `None`.\n"
-            "   - Excluya 'Tienda', 'Inicio', 'Home', 'Productos', 'General' de `cat1`/`cat2` y repita `cat1` en `cat2` si solo hay 1 nivel real.\n"
-            "   - Conserve `def extraer_producto`, `--db`, `--max-productos` y `appendleft(` / `append(`.\n\n"
-            f"CÓDIGO ACTUAL:\n{codigo_py[:22000]}"
-        )
-
-        try:
-            raw_j, _ = consultar_gemini(prompt, schema_cls=ParcheScraperPreventivo)
-            parche = ParcheScraperPreventivo.model_validate_json(raw_j)
-            if parche.regla_anti_patron.strip():
-                anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
-
-            if parche.requiere_parche and parche.codigo_completo_corregido.strip():
-                nuevo_cod = parche.codigo_completo_corregido.strip() + "\n"
-                compile(nuevo_cod, archivo_py, "exec")
-                if "def extraer_producto" in nuevo_cod and "--db" in nuevo_cod:
-                    if guardar_codigo_scraper_cloud(archivo_py, nuevo_cod):
-                        acciones_realizadas.append(f"{tienda} ({archivo_py} parcheado)")
-        except Exception as e:
-            print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
 
     # Re-leer justo antes de guardar para fusionar sin pisar cambios concurrentes del Supervisor
     mem_fresca = _cargar_json_o_cloud(MEMORIA_PATRONES_FILE, "memoria_patrones", memoria)
