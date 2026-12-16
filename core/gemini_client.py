@@ -17,6 +17,16 @@ _CACHE: Dict[str, Tuple[float, str, str]] = {}
 _STATS = {"llamadas": 0, "cache_hits": 0, "tokens_in": 0, "tokens_out": 0}
 
 
+class GeminiCooldownError(RuntimeError):
+    """Todas las claves están temporalmente limitadas por cuota o disponibilidad."""
+
+    def __init__(self, retry_after: float):
+        self.retry_after = max(1.0, float(retry_after))
+        super().__init__(
+            f"Todas las Gemini API Keys están en cooldown; reintentar en aproximadamente {int(self.retry_after)}s."
+        )
+
+
 def obtener_api_keys() -> List[str]:
     pares: List[Tuple[int, str]] = []
     for k, v in os.environ.items():
@@ -85,10 +95,8 @@ def consultar_gemini(
     disponibles = [k for k in ordenadas if _COOLDOWN.get(k, 0.0) <= ahora]
     if not disponibles:
         proximo = min(_COOLDOWN.get(k, ahora) for k in ordenadas)
-        espera = max(0, int(proximo - ahora))
-        raise RuntimeError(
-            f"Todas las Gemini API Keys están en cooldown; reintentar en aproximadamente {espera}s."
-        )
+        espera = max(1.0, proximo - ahora)
+        raise GeminiCooldownError(espera)
 
     for key in disponibles:
         idx = keys.index(key) + 1
