@@ -4,8 +4,6 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-from pydantic import BaseModel, Field
-
 from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.supabase_dual import (
     cargar_estado_scrapers,
@@ -20,12 +18,6 @@ DEFAULT_MEMORIA: Dict[str, Any] = {
     "anti_patrones": {},
     "reglas_evolutivas_globales": [],
 }
-
-
-class ParcheScraperPreventivo(BaseModel):
-    requiere_parche: bool
-    regla_anti_patron: str = Field(description="Regla concreta de 1 línea para memoria_patrones.json")
-    codigo_completo_corregido: str = Field(default="", description="Código Python completo del scraper corregido")
 
 
 def _slug_dominio(dominio: str) -> str:
@@ -60,29 +52,6 @@ def registrar_aprendizaje_y_parchear_scrapers(
         "PROHIBIDO guardar nodos raíz de navegación ('Tienda', 'Inicio', 'Home', 'Productos', 'General') en cat1 o cat2.",
     ]
     anti_nuevos: List[str] = []
-
-    tiendas_problematicas: List[Dict[str, Any]] = []
-    todas_tiendas = set(stats_marcas_tienda.keys()) | set(stats_cats_tienda.keys())
-
-    for tienda in sorted(todas_tiendas):
-        if not tienda:
-            continue
-        tot_m = stats_marcas_tienda.get(tienda, {}).get("total", 0)
-        suc_m = stats_marcas_tienda.get(tienda, {}).get("sucias", 0)
-        tot_c = stats_cats_tienda.get(tienda, {}).get("total", 0)
-        suc_c = stats_cats_tienda.get(tienda, {}).get("basura_cat", 0)
-
-        ratio_m = (suc_m / tot_m) if tot_m >= 5 else 0.0
-        ratio_c = (suc_c / tot_c) if tot_c >= 5 else 0.0
-
-        if ratio_m >= 0.30 or ratio_c >= 0.30:
-            tiendas_problematicas.append(
-                {
-                    "tienda": tienda,
-                    "marcas_sucias": f"{suc_m}/{tot_m}",
-                    "cats_basura": f"{suc_c}/{tot_c}",
-                }
-            )
 
     # El auditor no modifica código de scrapers. Solo registra memoria y métricas.
     acciones_realizadas: List[str] = []
