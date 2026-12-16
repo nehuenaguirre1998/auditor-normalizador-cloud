@@ -122,15 +122,14 @@ def auditar_y_normalizar_marcas(
                 for it in items:
                     mapa_ean_marca[it["ean"]] = canon
                     resumen["gemini_grupos"] += 1
-            else:
+            elif v.accion == "EXTRAER_DE_NOMBRE":
                 for it in items:
                     stats_tienda[str(it.get("tienda") or "")]["sucias"] += 1
                     filas_para_extraer_de_nombre.append(it)
+            # Un veredicto ausente o inválido no se convierte en una marca inventada.
 
-        for idx, (raw_m, items) in enumerate(lote_g):
-            if idx not in vistos:
-                for it in items:
-                    mapa_ean_marca[it["ean"]] = raw_m
+        # Los grupos sin respuesta completa quedan pendientes; no se usa la marca cruda
+        # como si hubiera sido validada.
 
     # 2) Para los productos cuya marca cruda era ruido, extraer la marca real desde el nombre
     for j in range(0, len(filas_para_extraer_de_nombre), 55):
@@ -159,8 +158,11 @@ def auditar_y_normalizar_marcas(
 
         for it in sub:
             ean = it["ean"]
-            m_real = por_ean.get(ean, "") or "SIN MARCA"
-            if m_real.lower() in MARCAS_BASURA_OBVIAS:
+            m_real = por_ean.get(ean, "").strip()
+            if not m_real:
+                # Respuesta incompleta: dejar el producto sin decisión para que siga pendiente.
+                continue
+            if slug_texto(m_real) in MARCAS_BASURA_OBVIAS:
                 m_real = "SIN MARCA"
             mapa_ean_marca[ean] = m_real
             resumen["rescatadas_nombre"] += 1
