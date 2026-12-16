@@ -9,6 +9,7 @@ from supabase import Client, create_client
 from core.config import (
     MAESTRO_TABLA_CATALOGO,
     AUDITOR_DRY_RUN,
+    AUDITOR_PERSISTIR_REGLAS,
     SUPABASE_MAESTRO_KEY,
     SUPABASE_MAESTRO_URL,
     SUPABASE_SCRAPERS_KEY,
@@ -96,6 +97,9 @@ def guardar_reglas_categorias_maestro(reglas: List[Dict[str, str]]) -> int:
     if AUDITOR_DRY_RUN:
         print(f"[DRY-RUN] Se omite escritura de {len(reglas)} reglas de categorías.", flush=True)
         return 0
+    if not AUDITOR_PERSISTIR_REGLAS:
+        print(f"[ENSAYO CONTROLADO] Se omite persistencia de {len(reglas)} reglas de categorías.", flush=True)
+        return 0
     if not reglas:
         return 0
     dedup: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
@@ -168,6 +172,9 @@ def cargar_diccionario_marcas_maestro() -> Tuple[Dict[str, str], List[str]]:
 def guardar_reglas_marcas_maestro(reglas: List[Dict[str, str]]) -> int:
     if AUDITOR_DRY_RUN:
         print(f"[DRY-RUN] Se omite escritura de {len(reglas)} reglas de marcas.", flush=True)
+        return 0
+    if not AUDITOR_PERSISTIR_REGLAS:
+        print(f"[ENSAYO CONTROLADO] Se omite persistencia de {len(reglas)} reglas de marcas.", flush=True)
         return 0
     if not reglas:
         return 0
