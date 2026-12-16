@@ -1,7 +1,7 @@
 import time
 from typing import Any, Dict, List
 
-from auditor.evolucion_memoria import registrar_aprendizaje_y_parchear_scrapers
+from auditor.memoria_aprendizaje import registrar_observaciones_aprendizaje
 from auditor.extractor_unidad import extraer_presentacion_unidad
 from auditor.normalizador_categorias import normalizar_categorias_lote
 from auditor.saneador_marcas import auditar_y_normalizar_marcas
@@ -133,10 +133,14 @@ def ejecutar_auditoria_cloud() -> None:
         total_auditadas += guardados
 
         if not AUDITOR_DRY_RUN and AUDITOR_ENABLE_LEARNING:
-            parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
-            scrapers_parcheados.extend(parches)
+            eans_con_decision_completa = {str(item["ean"]) for item in payload_update}
+            filas_con_decision = [
+                item for item in pendientes
+                if str(item.get("ean") or "").strip() in eans_con_decision_completa
+            ]
+            registrar_observaciones_aprendizaje(filas_con_decision, mapa_marcas, mapa_cats)
         elif not AUDITOR_DRY_RUN:
-            print("[ENSAYO CONTROLADO] Se omite aprendizaje persistente y parcheo de scrapers.", flush=True)
+            print("[MEMORIA] Aprendizaje observacional deshabilitado por configuración.", flush=True)
 
         if res_c["reglas_guardadas"] > 0 and AUDITOR_PERSISTIR_REGLAS:
             reglas_cat_maestro = cargar_plantillas_categorias_maestro()

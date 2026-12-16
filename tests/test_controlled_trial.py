@@ -20,7 +20,7 @@ class ControlledTrialWorkflowTests(unittest.TestCase):
         self.assertIn("FILAS_POR_RONDA: '1200'", workflow)
         self.assertIn("AUDITOR_MAX_RONDAS: '0'", workflow)
         self.assertIn("AUDITOR_PERSISTIR_REGLAS: 'false'", workflow)
-        self.assertIn("AUDITOR_ENABLE_LEARNING: 'false'", workflow)
+        self.assertIn("AUDITOR_ENABLE_LEARNING: 'true'", workflow)
         self.assertIn('cron: "*/15 * * * *"', workflow)
 
     def test_auditor_stops_after_configured_round_limit(self):
