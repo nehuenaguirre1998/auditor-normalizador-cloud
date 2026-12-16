@@ -8,7 +8,7 @@ from typing import Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from core.config import BACKUP_DIR, BASE_DIR
+from core.config import AUDITOR_DRY_RUN, BACKUP_DIR, BASE_DIR
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import enviar_telegram, esc_html
 
@@ -30,6 +30,10 @@ def _identificar_archivo_fallo(tb_texto: str) -> Optional[str]:
 
 
 def intentar_autoreparacion(exc: Exception) -> Tuple[bool, str]:
+    if AUDITOR_DRY_RUN:
+        print("[DRY-RUN] Se omite la autoreparación: no se modifican archivos ni se crean backups.", flush=True)
+        return False, "Autoreparación deshabilitada durante DRY-RUN."
+
     tb_txt = traceback.format_exc()
     archivo_rel = _identificar_archivo_fallo(tb_txt)
     if not archivo_rel:
