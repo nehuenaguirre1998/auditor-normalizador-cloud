@@ -5,7 +5,6 @@ from auditor.evolucion_memoria import registrar_aprendizaje_y_parchear_scrapers
 from auditor.extractor_unidad import extraer_presentacion_unidad
 from auditor.normalizador_categorias import normalizar_categorias_lote
 from auditor.saneador_marcas import auditar_y_normalizar_marcas
-from core.autoreparador import intentar_autoreparacion
 from core.config import FILAS_POR_RONDA, MAX_MINUTOS_CORRIDA
 from core.gemini_client import estadisticas_gemini
 from core.supabase_dual import (
@@ -152,8 +151,11 @@ if __name__ == "__main__":
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
             if intento == 0:
-                ok, detalle = intentar_autoreparacion(exc)
-                print(f"[AUTOREPAIR] {detalle}", flush=True)
-                if ok:
-                    continue
+                # No modificar módulos .py en caliente: los imports ya cargados no se
+                # recargan y el segundo intento ejecutaría el código anterior.
+                print(
+                    "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
+                    flush=True,
+                )
+                continue
             raise
