@@ -45,6 +45,7 @@ jobs:
 
   # Por defecto es DRY-RUN. La casilla explícita solo habilita una tanda de hasta 25 filas.
   auditar-normalizar:
+    needs: validar-codigo
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
