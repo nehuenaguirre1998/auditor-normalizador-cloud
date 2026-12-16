@@ -50,3 +50,23 @@ lectura-modificación-escritura concurrente sobre el JSON almacenado en
 `pipeline_estado`. Esto no sustituye una operación SQL atómica si otros
 sistemas escriben simultáneamente la misma clave. La memoria es acotada y
 agregada; no constituye un registro transaccional por producto.
+
+## Informe de calidad (solo lectura)
+
+Para inspeccionar recurrencia y contradicciones sin modificar datos:
+
+```bash
+python -m auditor.reporte_memoria
+python -m auditor.reporte_memoria --min-apariciones 10
+python -m auditor.reporte_memoria --formato json --salida memoria-reporte.json
+```
+
+El informe resume eventos por dominio y campo, cuenta apariciones, detecta
+orígenes asociados a más de un resultado y separa candidatos para revisión
+humana de observaciones que requieren revisión. El umbral predeterminado es
+cinco apariciones. No consulta el catálogo maestro, no escribe en Supabase y
+no promueve reglas. Si no puede leer la clave compartida, falla explícitamente
+en lugar de presentar el respaldo local como si fuera la memoria cloud.
+
+Un candidato es únicamente una observación recurrente sin conflicto mecánico
+detectado; **no equivale a una normalización validada ni a una regla aprobada**.
