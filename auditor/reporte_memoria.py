@@ -155,8 +155,20 @@ def _markdown(reporte: Dict[str, Any]) -> str:
             )
     else:
         lineas.append("No hay candidatos que superen el umbral y los filtros actuales.")
+    lineas.extend(["", "## Requieren revisión", ""])
+    if reporte["requieren_revision"]:
+        for x in reporte["requieren_revision"]:
+            origen = x["valor_origen"].replace("\\n", " ").replace("\\r", " ")
+            resultado = x["valor_resultado"].replace("\\n", " ").replace("\\r", " ")
+            motivos = ", ".join(x["motivos"])
+            lineas.append(
+                f"- {x['dominio']} · {x['campo']}: {origen!r} → {resultado!r} "
+                f"({x['apariciones']} apariciones; {motivos})"
+            )
+    else:
+        lineas.append("No se detectaron observaciones que requieran revisión.")
     lineas.extend(["", "## Advertencia", "", reporte["advertencia"], ""])
-    return "\n".join(lineas)
+    return "\\n".join(lineas)
 
 
 def main() -> int:
