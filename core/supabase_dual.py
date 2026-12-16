@@ -270,10 +270,11 @@ def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
+def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> bool:
+    """Guarda un estado compartido y devuelve True solo si Supabase confirmó la operación."""
     if AUDITOR_DRY_RUN:
         print(f"[DRY-RUN] Se omite escritura de pipeline_estado ({clave}).", flush=True)
-        return
+        return False
     try:
         sb_scrapers().table("pipeline_estado").upsert(
             {
@@ -284,8 +285,10 @@ def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
             on_conflict="clave",
             returning="minimal",
         ).execute()
+        return True
     except Exception as e:
         print(f"[SCRAPERS GUARDAR ESTADO AVISO ({clave})] {e}", flush=True)
+        return False
 
 
 def obtener_codigo_scraper_cloud(archivo_py: str) -> Optional[str]:
