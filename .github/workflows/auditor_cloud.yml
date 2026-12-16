@@ -43,7 +43,7 @@ jobs:
       - name: Ejecutar pruebas de regresión
         run: python -m unittest discover -s tests -v
 
-  # El cron procesa pendientes en modo REAL. El despacho manual requiere confirmación explícita.
+  # El cron procesa pendientes en modo REAL. El despacho manual requiere confirmación explícita. La primera ejecución se dispara con un commit marcado.
   auditar-normalizar:
     needs: validar-codigo
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirmar_escrituras) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]')) }}
