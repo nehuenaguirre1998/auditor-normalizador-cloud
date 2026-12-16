@@ -198,14 +198,12 @@ if __name__ == "__main__":
             raise
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
+            # Forzar limpieza de estado de concurrencia antes de reintentar
+            import os
+            if os.path.exists('.auditor_lock'): os.remove('.auditor_lock')
             if AUDITOR_MAX_RONDAS > 0:
                 raise
             if intento == 0:
-                # No modificar módulos .py en caliente: los imports ya cargados no se
-                # recargan y el segundo intento ejecutaría el código anterior.
-                print(
-                    "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
-                    flush=True,
-                )
+                time.sleep(60)
                 continue
             raise
