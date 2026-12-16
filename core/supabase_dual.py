@@ -8,6 +8,7 @@ from supabase import Client, create_client
 
 from core.config import (
     MAESTRO_TABLA_CATALOGO,
+    AUDITOR_DRY_RUN,
     SUPABASE_MAESTRO_KEY,
     SUPABASE_MAESTRO_URL,
     SUPABASE_SCRAPERS_KEY,
@@ -92,6 +93,9 @@ def cargar_plantillas_categorias_maestro() -> List[Dict[str, Any]]:
 
 
 def guardar_reglas_categorias_maestro(reglas: List[Dict[str, str]]) -> int:
+    if AUDITOR_DRY_RUN:
+        print(f"[DRY-RUN] Se omite escritura de {len(reglas)} reglas de categorías.", flush=True)
+        return 0
     if not reglas:
         return 0
     dedup: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
@@ -162,6 +166,9 @@ def cargar_diccionario_marcas_maestro() -> Tuple[Dict[str, str], List[str]]:
 
 
 def guardar_reglas_marcas_maestro(reglas: List[Dict[str, str]]) -> int:
+    if AUDITOR_DRY_RUN:
+        print(f"[DRY-RUN] Se omite escritura de {len(reglas)} reglas de marcas.", flush=True)
+        return 0
     if not reglas:
         return 0
     dedup: Dict[str, Dict[str, Any]] = {}
@@ -218,6 +225,9 @@ def leer_productos_pendientes_auditoria(limite: int = 1200) -> List[Dict[str, An
 
 
 def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> int:
+    if AUDITOR_DRY_RUN:
+        print(f"[DRY-RUN] Se omite RPC aplicar_auditoria_lote para {len(filas_actualizadas)} productos.", flush=True)
+        return 0
     if not filas_actualizadas:
         return 0
     sb = sb_scrapers()
@@ -254,6 +264,9 @@ def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
 
 
 def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
+    if AUDITOR_DRY_RUN:
+        print(f"[DRY-RUN] Se omite escritura de pipeline_estado ({clave}).", flush=True)
+        return
     try:
         sb_scrapers().table("pipeline_estado").upsert(
             {
