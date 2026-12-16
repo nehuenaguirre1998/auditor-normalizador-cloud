@@ -69,6 +69,8 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Doble bloqueo: para habilitar escrituras deben cambiarse ambas señales conscientemente.
           AUDITOR_DRY_RUN: "true"
+          AUDITOR_ALLOW_WRITES: "false"
         run: python main_auditor.py
 
