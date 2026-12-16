@@ -124,6 +124,22 @@ def _es_categoria_basura_o_ambigua(c1: str, c2: str) -> bool:
     return s1 in CATEGORIAS_BASURA or s2 in CATEGORIAS_BASURA
 
 
+def _motivo_incoherencia_categoria(nombre: str, c1: str, c2: str) -> str:
+    """Detecta solo contradicciones producto-subcategoría de alta confianza."""
+    producto = slug_texto(nombre)
+    rubro = slug_texto(c1)
+    subcategoria = slug_texto(c2)
+    if "aspiradora" in producto and rubro == slug_texto("Electro y Tecnología") and subcategoria in {
+        slug_texto("Electrodomésticos de Cocina"), slug_texto("Electrodomésticos Cocina")
+    }:
+        return "aspiradora_en_electrodomesticos_de_cocina"
+    if (("trapo de piso" in producto or ("trapo" in producto and "piso" in producto))
+        and rubro == slug_texto("Limpieza")
+        and subcategoria == slug_texto("Limpieza de Baño")):
+        return "trapo_de_piso_en_limpieza_de_bano"
+    return ""
+
+
 def normalizar_categorias_lote(
     filas: List[Dict[str, Any]],
     mapa_marcas: Dict[str, str],
@@ -138,7 +154,7 @@ def normalizar_categorias_lote(
     exacto, fuzzy, arbol = construir_diccionarios_categorias(reglas_maestro)
     mapa_ean_cats: Dict[str, Tuple[str, str]] = {}
     stats_tienda: Dict[str, Dict[str, int]] = defaultdict(lambda: {"total": 0, "basura_cat": 0})
-    resumen = {"0_tokens": 0, "gemini_bloques": 0, "gemini_url_fila": 0, "reglas_guardadas": 0}
+    resumen = {"0_tokens": 0, "gemini_bloques": 0, "gemini_url_fila": 0, "reglas_guardadas": 0, "rechazadas_semantica": 0}
 
     grupos: Dict[Tuple[str, str], List[Dict[str, Any]]] = defaultdict(list)
     for f in filas:
@@ -163,12 +179,15 @@ def normalizar_categorias_lote(
                 resumen["0_tokens"] += 1
         elif fkey in fuzzy:
             par = fuzzy[fkey]
-            reglas_nuevas_maestro.append(
-                {"raw_cat1": rc1, "raw_cat2": rc2, "raw_cat3": "", "norm_cat1": par[0], "norm_cat2": par[1]}
-            )
-            for it in items:
-                mapa_ean_cats[it["ean"]] = par
-                resumen["0_tokens"] += 1
+            if any(_motivo_incoherencia_categoria(str(it.get("nombre") or ""), par[0], par[1]) for it in items):
+                filas_individuales.extend(items)
+            else:
+                reglas_nuevas_maestro.append(
+                    {"raw_cat1": rc1, "raw_cat2": rc2, "raw_cat3": "", "norm_cat1": par[0], "norm_cat2": par[1]}
+                )
+                for it in items:
+                    mapa_ean_cats[it["ean"]] = par
+                    resumen["0_tokens"] += 1
         elif _es_categoria_basura_o_ambigua(rc1, rc2):
             filas_individuales.extend(items)
         else:
@@ -228,6 +247,9 @@ def normalizar_categorias_lote(
             ):
                 nc1 = v.norm_cat1
                 nc2 = _canonicalizar_subcat(nc1, v.norm_cat2, arbol)
+                if any(_motivo_incoherencia_categoria(str(it.get("nombre") or ""), nc1, nc2) for it in items):
+                    filas_individuales.extend(items)
+                    continue
                 arbol.setdefault(nc1, [])
                 if nc2 not in arbol[nc1]:
                     arbol[nc1].append(nc2)
@@ -285,10 +307,20 @@ def normalizar_categorias_lote(
             ):
                 nc1 = res_f.norm_cat1
                 nc2 = _canonicalizar_subcat(nc1, res_f.norm_cat2, arbol)
+                if _motivo_incoherencia_categoria(str(it.get("nombre") or ""), nc1, nc2):
+                    resumen["rechazadas_semantica"] += 1
+                    continue
                 mapa_ean_cats[ean] = (nc1, nc2)
                 resumen["gemini_url_fila"] += 1
             # Si Gemini no devuelve una decisión completa y válida, el EAN queda
             # fuera del mapa: main_auditor lo conserva pendiente para otra ronda.
+
+    # Última barrera para cualquier origen: reglas exactas, fuzzy o Gemini.
+    nombres_por_ean = {str(f.get("ean") or ""): str(f.get("nombre") or "") for f in filas}
+    for ean, (nc1, nc2) in list(mapa_ean_cats.items()):
+        if _motivo_incoherencia_categoria(nombres_por_ean.get(ean, ""), nc1, nc2):
+            mapa_ean_cats.pop(ean, None)
+            resumen["rechazadas_semantica"] += 1
 
     if reglas_nuevas_maestro:
         resumen["reglas_guardadas"] = guardar_reglas_categorias_maestro(reglas_nuevas_maestro)
