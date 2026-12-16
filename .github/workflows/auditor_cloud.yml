@@ -11,7 +11,7 @@ permissions:
 jobs:
   # Pausa de seguridad: reactivar solo tras validar el esquema/RPC y desplegar el hardening.
   auditar-normalizar:
-    if: ${{ vars.ENABLE_AUDITOR_CLOUD == 'true' }}
+    if: ${{ false }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
