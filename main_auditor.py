@@ -74,13 +74,25 @@ def ejecutar_auditoria_cloud() -> None:
         nuevas_reglas_cat += res_c["reglas_guardadas"]
 
         payload_update: List[Dict[str, Any]] = []
+        sin_decision = 0
         for it in pendientes:
-            ean = it["ean"]
+            ean = str(it.get("ean") or "").strip()
+            # Una fila solo se cierra si ambos normalizadores entregaron una decisión.
+            # Los faltantes quedan auditado=false y podrán reintentarse en otra corrida.
+            if not ean or ean not in mapa_marcas or ean not in mapa_cats:
+                sin_decision += 1
+                continue
+
+            m_norm = str(mapa_marcas[ean] or "").strip()
+            nc1, nc2 = mapa_cats[ean]
+            nc1 = str(nc1 or "").strip()
+            nc2 = str(nc2 or "").strip()
+            if not m_norm or not nc1 or not nc2:
+                sin_decision += 1
+                continue
+
             nombre = str(it.get("nombre") or "").strip()
             pres, unid = extraer_presentacion_unidad(nombre)
-            nc1, nc2 = mapa_cats.get(ean, ("Almacén", "Varios"))
-            m_norm = mapa_marcas.get(ean, str(it.get("marca") or "").strip() or "SIN MARCA")
-
             payload_update.append(
                 {
                     "ean": ean,
@@ -92,7 +104,13 @@ def ejecutar_auditoria_cloud() -> None:
                 }
             )
 
-        guardados = actualizar_productos_auditados(payload_update)
+        if sin_decision:
+            print(
+                f"[PENDIENTES CONSERVADOS] {sin_decision} productos sin decisión completa "
+                "de marca/categoría; permanecen sin auditar.",
+                flush=True,
+            )
+        guardados = actualizar_productos_auditados(payload_update) if payload_update else 0
         total_auditadas += guardados
 
         parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
