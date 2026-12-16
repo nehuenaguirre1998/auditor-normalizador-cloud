@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 # Evita que dos auditorías reclamen y actualicen productos en paralelo.
 concurrency:
