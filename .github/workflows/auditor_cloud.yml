@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: "*/25 * * * *"
   workflow_dispatch:
+    inputs:
+      confirmar_escrituras:
+        description: "Autorizar una única tanda REAL de hasta 25 productos (requiere marcar esta casilla)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,8 +43,9 @@ jobs:
       - name: Ejecutar pruebas de regresión
         run: python -m unittest discover -s tests -v
 
-  # El despacho manual ejecuta el flujo completo en modo lectura hasta validar la RPC.
+  # Por defecto es DRY-RUN. La casilla explícita solo habilita una tanda de hasta 25 filas.
   auditar-normalizar:
+    needs: validar-codigo
     if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -69,8 +76,12 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Doble bloqueo: para habilitar escrituras deben cambiarse ambas señales conscientemente.
-          AUDITOR_DRY_RUN: "true"
-          AUDITOR_ALLOW_WRITES: "false"
+          # Doble confirmación: sin checkbox explícito, ambas barreras siguen cerradas.
+          AUDITOR_DRY_RUN: ${{ inputs.confirmar_escrituras && 'false' || 'true' }}
+          AUDITOR_ALLOW_WRITES: ${{ inputs.confirmar_escrituras && 'true' || 'false' }}
+          # Límites y efectos secundarios adicionales del ensayo.
+          FILAS_POR_RONDA: ${{ inputs.confirmar_escrituras && '25' || '1200' }}
+          AUDITOR_MAX_RONDAS: ${{ inputs.confirmar_escrituras && '1' || '0' }}
+          AUDITOR_PERSISTIR_REGLAS: ${{ inputs.confirmar_escrituras && 'false' || 'true' }}
+          AUDITOR_ENABLE_LEARNING: ${{ inputs.confirmar_escrituras && 'false' || 'true' }}
         run: python main_auditor.py
-
