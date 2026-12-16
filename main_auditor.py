@@ -48,7 +48,7 @@ def ejecutar_auditoria_cloud() -> None:
 
         if not pendientes:
             restante = int((limite_seg - 65) - (time.monotonic() - inicio))
-            if restante <= 50:
+            if restante <= 120:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
             print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
