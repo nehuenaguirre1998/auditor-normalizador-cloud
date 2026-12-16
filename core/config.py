@@ -1,4 +1,3 @@
-
 import os
 from dotenv import load_dotenv
 
@@ -28,10 +27,16 @@ TIMEOUT_GEMINI_SEG = 55
 # Tiempos y tamaños de lote
 MAX_MINUTOS_CORRIDA = int(os.getenv("MAX_MINUTOS_CORRIDA", "13"))
 FILAS_POR_RONDA = int(os.getenv("FILAS_POR_RONDA", "1200"))
+AUDITOR_MAX_RONDAS = max(0, int(os.getenv("AUDITOR_MAX_RONDAS", "0")))
+
 # Las escrituras requieren dos señales explícitas. Por defecto, el proceso es de solo lectura.
 AUDITOR_DRY_RUN_SOLICITADO = os.getenv("AUDITOR_DRY_RUN", "true").strip().lower() in {"1", "true", "yes", "on"}
 AUDITOR_ALLOW_WRITES = os.getenv("AUDITOR_ALLOW_WRITES", "false").strip().lower() in {"1", "true", "yes", "on"}
 AUDITOR_DRY_RUN = AUDITOR_DRY_RUN_SOLICITADO or not AUDITOR_ALLOW_WRITES
+
+# Efectos secundarios opcionales: por defecto conservan el comportamiento histórico.
+AUDITOR_PERSISTIR_REGLAS = os.getenv("AUDITOR_PERSISTIR_REGLAS", "true").strip().lower() in {"1", "true", "yes", "on"}
+AUDITOR_ENABLE_LEARNING = os.getenv("AUDITOR_ENABLE_LEARNING", "true").strip().lower() in {"1", "true", "yes", "on"}
 
 # Archivos locales de memoria evolutiva
 MEMORIA_PATRONES_FILE = os.path.join(BASE_DIR, "memoria_patrones.json")
