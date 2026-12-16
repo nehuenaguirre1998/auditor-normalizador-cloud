@@ -12,7 +12,7 @@ on:
         description: "Autorizar escrituras reales en Supabase"
         required: false
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -75,7 +75,7 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           AUDITOR_DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'false' || 'true' }}
-          AUDITOR_ALLOW_WRITES: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'true' || 'false' }}
+          AUDITOR_ALLOW_WRITES: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event.head_commit.message != null && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'true' || 'false' }}
           FILAS_POR_RONDA: '1200'
           AUDITOR_MAX_RONDAS: '0'
           AUDITOR_PERSISTIR_REGLAS: 'true'
