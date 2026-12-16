@@ -10,7 +10,6 @@ from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.gemini_client import consultar_gemini
 from core.supabase_dual import (
     cargar_estado_scrapers,
-    guardar_codigo_scraper_cloud,
     guardar_estado_scrapers,
     obtener_codigo_scraper_cloud,
 )
@@ -49,6 +48,15 @@ def _cargar_json_o_cloud(ruta_local: str, clave_cloud: str, default_val: Dict[st
         except Exception:
             pass
     return dict(default_val)
+
+
+def _contiene_credencial(codigo: str) -> bool:
+    patrones = (
+        r'''(?im)^\s*[A-Z0-9_]*(?:API_KEY|SECRET|TOKEN|PASSWORD|SUPABASE_[A-Z0-9_]*KEY)[A-Z0-9_]*\s*=\s*["'][^"']{8,}["']''',
+        r'''(?i)postgres(?:ql)?://[^/\s:@]+:[^/\s@]+@''',
+        r'''(?i)authorization\s*[:=]\s*["']?bearer\s+[A-Za-z0-9._~-]{12,}''',
+    )
+    return any(re.search(patron, codigo) for patron in patrones)
 
 
 def registrar_aprendizaje_y_parchear_scrapers(
@@ -96,6 +104,12 @@ def registrar_aprendizaje_y_parchear_scrapers(
         codigo_py = obtener_codigo_scraper_cloud(archivo_py)
         if not codigo_py:
             continue
+        if _contiene_credencial(codigo_py):
+            print(
+                f"[EVOLUCION AVISO ({tienda})] Se omitió Gemini: el código parece contener credenciales.",
+                flush=True,
+            )
+            continue
 
         prompt = (
             "Eres un ingeniero senior de Web Scraping en Python.\n"
@@ -117,13 +131,34 @@ def registrar_aprendizaje_y_parchear_scrapers(
                 anti_nuevos.append(parche.regla_anti_patron.strip()[:260])
 
             if parche.requiere_parche and parche.codigo_completo_corregido.strip():
+                # La IA solo propone cambios. Nunca se sobreescribe el scraper de
+                # producción desde el worker; la propuesta debe pasar revisión,
+                # pruebas de contrato y aprobación antes de promoverse.
                 nuevo_cod = parche.codigo_completo_corregido.strip() + "\n"
                 compile(nuevo_cod, archivo_py, "exec")
                 if "def extraer_producto" in nuevo_cod and "--db" in nuevo_cod:
-                    if guardar_codigo_scraper_cloud(archivo_py, nuevo_cod):
-                        acciones_realizadas.append(f"{tienda} ({archivo_py} parcheado)")
+                    propuestas_actuales = cargar_estado_scrapers("propuestas_scraper") or {}
+                    items_propuestos = propuestas_actuales.get("items", []) if isinstance(propuestas_actuales, dict) else []
+                    items_propuestos.append(
+                        {
+                            "tienda": tienda,
+                            "archivo": archivo_py,
+                            "diagnostico": parche.regla_anti_patron.strip()[:500],
+                            "codigo_propuesto": nuevo_cod[:30000],
+                            "estado": "pendiente_revision",
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                    )
+                    guardado = guardar_estado_scrapers(
+                        "propuestas_scraper",
+                        {"version": 1, "items": items_propuestos[-20:]},
+                    )
+                    if guardado:
+                        acciones_realizadas.append(f"{tienda} ({archivo_py}: propuesta pendiente de revisión)")
+                    else:
+                        print(f"[EVOLUCION AVISO ({tienda})] No se pudo persistir la propuesta.", flush=True)
         except Exception as e:
-            print(f"[EVOLUCION AVISO ({tienda})] {e}", flush=True)
+            print(f"[EVOLUCION AVISO ({tienda})] {type(e).__name__}", flush=True)
 
     # Re-leer justo antes de guardar para fusionar sin pisar cambios concurrentes del Supervisor
     mem_fresca = _cargar_json_o_cloud(MEMORIA_PATRONES_FILE, "memoria_patrones", memoria)

@@ -8,8 +8,13 @@ on:
 permissions:
   contents: write
 
+# Evita que dos workers lean y procesen simultáneamente la misma cola.
+concurrency:
+  group: auditor-normalizador-cloud
+  cancel-in-progress: false
+
 jobs:
-  # Pausa de seguridad: reactivar solo tras validar el esquema/RPC y desplegar el hardening.
+  # Pausa de seguridad: no ejecutar contra Supabase hasta validar PK, RPC, RLS y staging.
   auditar-normalizar:
     if: ${{ false }}
     runs-on: ubuntu-latest
@@ -41,6 +46,7 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AUTO_APLICAR_RESULTADOS_IA: ${{ vars.AUTO_APLICAR_RESULTADOS_IA || 'false' }}
         run: python main_auditor.py
 
       - name: Guardar memoria evolutiva en el repo si hubo cambios

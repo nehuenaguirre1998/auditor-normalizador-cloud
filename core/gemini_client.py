@@ -1,14 +1,13 @@
-
 import hashlib
+import json
 import os
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from typing import Any, Dict, List, Optional, Tuple
 
 from google import genai
-from google.genai import errors, types
+from google.genai import types
 
 from core.config import MODELOS_OPERATIVOS, TIMEOUT_GEMINI_SEG
 
@@ -16,6 +15,7 @@ _LOCK = threading.Lock()
 _COOLDOWN: Dict[str, float] = {}
 _CACHE: Dict[str, Tuple[float, str, str]] = {}
 _STATS = {"llamadas": 0, "cache_hits": 0, "tokens_in": 0, "tokens_out": 0}
+_CACHE_VERSION = "gemini-cache-v2"
 
 
 def obtener_api_keys() -> List[str]:
@@ -41,8 +41,30 @@ def estadisticas_gemini() -> Dict[str, int]:
         return dict(_STATS)
 
 
+def _schema_fingerprint(schema_cls: Any) -> str:
+    if schema_cls is None:
+        return "no-schema"
+    try:
+        schema = schema_cls.model_json_schema()
+    except AttributeError:
+        schema = repr(schema_cls)
+    return json.dumps(schema, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _cache_key(prompt: str, schema_cls: Any) -> str:
+    material = "\n".join(
+        (_CACHE_VERSION, prompt, _schema_fingerprint(schema_cls), ",".join(MODELOS_OPERATIVOS))
+    )
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
 def _llamar_sync(api_key: str, modelo: str, prompt: str, schema_cls: Any = None) -> str:
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_GEMINI_SEG * 1000))
+    # El SDK aplica el timeout HTTP. No envolver en ThreadPoolExecutor: al salir
+    # de su context manager, shutdown(wait=True) puede anular el timeout externo.
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=TIMEOUT_GEMINI_SEG * 1000),
+    )
     cfg: Dict[str, Any] = {"temperature": 0.1}
     if schema_cls is not None:
         cfg["response_mime_type"] = "application/json"
@@ -72,7 +94,11 @@ def consultar_gemini(
     if not keys:
         raise RuntimeError("Falta GEMINI_API_KEY en los Secrets/env del repositorio.")
 
-    h = clave_cache or hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    # clave_cache se conserva como namespace opcional, pero nunca reemplaza la
+    # huella del prompt y el esquema: evita mezclar respuestas de contratos distintos.
+    h = hashlib.sha256(
+        f"{clave_cache}\n{_cache_key(prompt, schema_cls)}".encode("utf-8")
+    ).hexdigest()
     ahora = time.monotonic()
 
     with _LOCK:
@@ -80,47 +106,50 @@ def consultar_gemini(
         if hit and hit[0] > ahora:
             _STATS["cache_hits"] += 1
             return hit[1], f"{hit[2]} (caché)"
+        if hit:
+            _CACHE.pop(h, None)
 
     ordenadas = sorted(keys, key=lambda k: 0 if _COOLDOWN.get(k, 0.0) <= ahora else 1)
     ultimo_err: Optional[Exception] = None
 
     for key in ordenadas:
         idx = keys.index(key) + 1
-        if _COOLDOWN.get(key, 0.0) > time.monotonic() and len(ordenadas) > 1:
+        if _COOLDOWN.get(key, 0.0) > time.monotonic():
             continue
 
         for modelo in MODELOS_OPERATIVOS:
             reintentos = 2 if len(ordenadas) == 1 else 1
-            for r in range(reintentos):
+            for intento in range(reintentos):
                 try:
-                    with ThreadPoolExecutor(max_workers=1) as pool:
-                        fut = pool.submit(_llamar_sync, key, modelo, prompt, schema_cls)
-                        texto = fut.result(timeout=TIMEOUT_GEMINI_SEG)
+                    texto = _llamar_sync(key, modelo, prompt, schema_cls)
+                    if not texto.strip():
+                        raise RuntimeError("Gemini devolvió una respuesta vacía.")
 
                     etiqueta = f"{modelo} (Key #{idx}/{len(keys)})"
                     with _LOCK:
-                        _CACHE[h] = (time.monotonic() + ttl_seg, texto, etiqueta)
+                        _CACHE[h] = (time.monotonic() + max(0, ttl_seg), texto, etiqueta)
                     return texto, etiqueta
 
-                except FuturesTimeoutError:
-                    ultimo_err = TimeoutError(f"Timeout {TIMEOUT_GEMINI_SEG}s en {modelo}")
-                    break
-                except (errors.ClientError, errors.ServerError, Exception) as err:
+                except Exception as err:
                     ultimo_err = err
-                    msg = str(err)
+                    msg = str(err).upper()
                     if "429" in msg or "RESOURCE_EXHAUSTED" in msg:
                         with _LOCK:
                             _COOLDOWN[key] = time.monotonic() + 65.0
                         break
-                    if "503" in msg or "UNAVAILABLE" in msg:
-                        if r + 1 < reintentos:
+                    if "503" in msg or "UNAVAILABLE" in msg or "TIMEOUT" in msg:
+                        if intento + 1 < reintentos:
                             time.sleep(2.5)
                             continue
                         if len(ordenadas) > 1:
                             with _LOCK:
                                 _COOLDOWN[key] = time.monotonic() + 20.0
                         break
-                    time.sleep(1.0)
+                    # Errores de autenticación, formato o validación no se arreglan
+                    # repitiendo la misma solicitud con la misma clave.
                     break
+            # Si esta clave entró en cooldown, no probar otros modelos con ella.
+            if _COOLDOWN.get(key, 0.0) > time.monotonic():
+                break
 
     raise RuntimeError(f"Gemini falló tras rotar modelos/keys: {ultimo_err}")

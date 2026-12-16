@@ -60,7 +60,9 @@ def enviar_telegram(mensaje_html: str) -> bool:
             data = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
             return bool(data.get("ok"))
     except Exception as e:
-        print(f"[TELEGRAM AVISO] {e}", flush=True)
+        # No imprimir la excepción completa: algunos clientes incluyen la URL
+        # autenticada del bot en el mensaje de error.
+        print(f"[TELEGRAM AVISO] Falló el envío ({type(e).__name__}).", flush=True)
         return False
 
 
@@ -227,10 +229,96 @@ def actualizar_productos_auditados(filas_actualizadas: List[Dict[str, Any]]) -> 
         resp = sb.rpc("aplicar_auditoria_lote", {"p_items": chunk}).execute()
         if isinstance(resp.data, int):
             total += resp.data
+        elif isinstance(resp.data, list):
+            total += len(resp.data)
         else:
-            total += len(chunk)
+            # No asumir que se actualizaron todas las filas cuando la RPC no
+            # devuelve un conteo explícito.
+            print(
+                "[AUDITORÍA AVISO] La RPC no devolvió un conteo verificable "
+                f"para un lote de {len(chunk)} filas.",
+                flush=True,
+            )
     return total
 
+
+def guardar_propuestas_normalizacion(propuestas: List[Dict[str, Any]]) -> int:
+    """Guarda sugerencias de IA para revisión; nunca las promociona al maestro."""
+    if not propuestas:
+        return 0
+
+    clave = "propuestas_normalizacion"
+    estado = _cargar_estado_scrapers_para_modificar(clave)
+    # No reemplazar el JSON existente por una cola vacía si la lectura falló
+    # o si el payload almacenado está corrupto/no tiene el formato esperado.
+    if estado is None:
+        return 0
+    pendientes = estado.get("items", [])
+    if not isinstance(pendientes, list):
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] La lista de propuestas no es válida; se omite la escritura.",
+            flush=True,
+        )
+        return 0
+
+    existentes = {
+        (
+            str(p.get("tipo") or ""),
+            str(p.get("valor_origen") or ""),
+            str(p.get("normalizado") or ""),
+        )
+        for p in pendientes
+        if isinstance(p, dict)
+    }
+    nuevos = []
+    ahora = datetime.now(timezone.utc).isoformat()
+    for propuesta in propuestas:
+        if not isinstance(propuesta, dict):
+            continue
+        item = dict(propuesta)
+        item.setdefault("estado", "pendiente_revision")
+        item.setdefault("created_at", ahora)
+        clave_item = (
+            str(item.get("tipo") or ""),
+            str(item.get("valor_origen") or ""),
+            str(item.get("normalizado") or ""),
+        )
+        if clave_item not in existentes:
+            existentes.add(clave_item)
+            nuevos.append(item)
+
+    if nuevos:
+        estado = {
+            "version": 1,
+            "items": (pendientes + nuevos)[-2000:],
+            "updated_at": ahora,
+        }
+        if not guardar_estado_scrapers(clave, estado):
+            return 0
+    return len(nuevos)
+
+
+def _cargar_estado_scrapers_para_modificar(clave: str) -> Optional[Dict[str, Any]]:
+    """Distingue una clave inexistente de un error/corrupción de lectura."""
+    try:
+        resp = sb_scrapers().table("pipeline_estado").select("payload").eq("clave", clave).limit(1).execute()
+    except Exception as e:
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] No se pudo leer ({type(e).__name__}); se omite la escritura.",
+            flush=True,
+        )
+        return None
+
+    if not resp.data:
+        return {}
+    payload = resp.data[0].get("payload")
+    if not isinstance(payload, dict):
+        print(
+            f"[SCRAPERS ESTADO AVISO ({clave})] El payload no es un objeto JSON; se omite la escritura.",
+            flush=True,
+        )
+        return None
+    return payload
 
 def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     try:
@@ -242,7 +330,7 @@ def cargar_estado_scrapers(clave: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
+def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> bool:
     try:
         sb_scrapers().table("pipeline_estado").upsert(
             {
@@ -253,8 +341,13 @@ def guardar_estado_scrapers(clave: str, payload: Dict[str, Any]) -> None:
             on_conflict="clave",
             returning="minimal",
         ).execute()
+        return True
     except Exception as e:
-        print(f"[SCRAPERS GUARDAR ESTADO AVISO ({clave})] {e}", flush=True)
+        print(
+            f"[SCRAPERS GUARDAR ESTADO AVISO ({clave})] {type(e).__name__}",
+            flush=True,
+        )
+        return False
 
 
 def obtener_codigo_scraper_cloud(archivo_py: str) -> Optional[str]:

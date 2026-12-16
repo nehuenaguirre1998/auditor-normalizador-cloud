@@ -116,8 +116,9 @@ En GitHub Actions, los valores se inyectan como variables de entorno en el step 
 | \`TELEGRAM_BOT_TOKEN\` | No | Alias alternativo reconocido por el código local; no está declarado en el workflow actual. |
 | \`MAX_MINUTOS_CORRIDA\` | No | Duración máxima del worker; default 13. |
 | \`FILAS_POR_RONDA\` | No | Tamaño de lectura por ronda; default 1.200. |
+| \`AUTO_APLICAR_RESULTADOS_IA\` | No | Default `false`: decisiones nuevas de Gemini quedan pendientes de revisión. Habilitar solo tras calibrar precisión y validar PK/RPC en staging. |
 
-Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`.
+Las variables \`MAX_MINUTOS_CORRIDA\` y \`FILAS_POR_RONDA\` se resuelven en el código con valores por defecto. Los modelos Gemini y el timeout se encuentran definidos como constantes en \`core/config.py\`. `AUTO_APLICAR_RESULTADOS_IA` se interpreta como `false` salvo que se establezca explícitamente a `true`, `1`, `yes`, `si`, `sí` u `on`. En GitHub Actions se lee de la variable de repositorio del mismo nombre y su fallback también es `false`.
 
 ## 5. Contrato esperado con Supabase
 
@@ -410,3 +411,43 @@ Esta revisión fue estática sobre el contenido versionado. No se inspeccionaron
 - [Supabase — Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [GitHub Actions — Secrets](https://docs.github.com/en/actions/security-guides/using-secrets-in-github-actions)
 - [GitHub Actions — permisos de GITHUB_TOKEN](https://docs.github.com/en/actions/security-guides/automatic-token-authentication)
+
+
+## 11. Endurecimiento implementado en la rama `hardening/normalization-safety`
+
+Esta sección describe cambios posteriores a la auditoría estática inicial. Los cambios están en una rama de trabajo y deben pasar CI/revisión antes de integrarse en `main`.
+
+### Calidad y gobierno de IA
+
+- Gemini ahora usa esquemas de acción restringidos y un umbral mínimo auto-reportado de confianza de `0.90`. Si el campo de confianza se omite, se interpreta como `0.0` y la decisión no se aplica.
+- Las decisiones de categorías deben elegir una subcategoría ya existente en el árbol maestro. El modelo no puede ampliar ese árbol durante la normalización.
+- Las reglas nuevas de marca/categoría se almacenan como propuestas en `pipeline_estado`, clave `propuestas_normalizacion`; no se promocionan directamente a `mapeo_marcas` ni `mapeo_categorias`.
+- Las respuestas incompletas, con IDs/EANs duplicados, de baja confianza o con valores no autorizados no se convierten en datos normalizados.
+- Si falta marca o categoría aceptada, el producto no se incluye en la RPC de auditoría y permanece pendiente.
+- Los EAN duplicados dentro del lote se dejan sin procesar para impedir sobrescrituras en los mapas intermedios.
+
+> La confianza de Gemini es una señal declarada por el propio modelo, no una probabilidad calibrada. El umbral 0.90 reduce aplicaciones automáticas de baja confianza, pero no reemplaza la evaluación con un conjunto de datos etiquetado ni la revisión humana.
+
+### Seguridad y resiliencia
+
+- Las URLs de breadcrumbs ahora requieren HTTP/HTTPS, hostname público, direcciones IP globales, puertos estándar y redirecciones limitadas; se bloquean destinos privados/locales, redirects no validados, contenido no HTML y cuerpos mayores a 1 MB.
+- La caché de Gemini incorpora el fingerprint del esquema y los modelos operativos.
+- Se quitó el `ThreadPoolExecutor` anidado que podía esperar al hilo al salir del context manager pese al timeout del Future. El timeout se delega al SDK HTTP.
+- Los mensajes de error de Telegram ya no imprimen la excepción completa, para evitar filtrar accidentalmente la URL que contiene el bot token.
+- El autoreparador y el generador evolutivo de scrapers guardan propuestas para revisión; no modifican archivos ejecutables ni reemplazan código en Supabase de forma automática.
+- El workflow operativo usa `concurrency` para que una ejecución no procese en paralelo la misma cola desde ese workflow.
+- Se agregó `.gitignore` y se eliminaron archivos `.pyc` versionados.
+- Se agregó `.github/workflows/ci.yml` y tests unitarios de categorías, marcas, cache Gemini y presentación/unidad.
+
+### Verificación y limitaciones restantes
+
+La suite está configurada para ejecutarse en GitHub Actions con Python 3.11. No se ejecutó contra las bases productivas desde esta revisión. Antes de integrar:
+
+1. Confirmar que el CI pase.
+2. Validar que `pipeline_estado` permita los payloads propuestos y que el tamaño/retención sea adecuado.
+3. Verificar el SQL real de `aplicar_auditoria_lote` y el identificador primario de `productos`.
+4. Implementar claim/lease atómico en Supabase usando esa PK. La concurrencia de GitHub Actions solo serializa este workflow; no bloquea workers externos.
+5. Evaluar la precisión y calibrar el umbral con un dataset de productos revisados.
+6. Revisar las políticas RLS y los tipos de claves Supabase en el proyecto.
+
+Ver [Operación de la cola de revisión](docs/operacion_revision.md).
