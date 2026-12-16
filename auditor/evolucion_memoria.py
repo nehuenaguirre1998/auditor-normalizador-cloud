@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List
 
-from core.config import MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
+from core.config import AUDITOR_DRY_RUN, MEMORIA_PATRONES_FILE, SENSORES_RADIOGRAFIA_FILE
 from core.supabase_dual import (
     cargar_estado_scrapers,
     guardar_estado_scrapers,
@@ -44,6 +44,10 @@ def registrar_aprendizaje_y_parchear_scrapers(
     stats_marcas_tienda: Dict[str, Dict[str, int]],
     stats_cats_tienda: Dict[str, Dict[str, int]],
 ) -> List[str]:
+    if AUDITOR_DRY_RUN:
+        print("[DRY-RUN] Se omite el aprendizaje y toda escritura de memoria local/cloud.", flush=True)
+        return []
+
     memoria = _cargar_json_o_cloud(MEMORIA_PATRONES_FILE, "memoria_patrones", DEFAULT_MEMORIA)
     sensores = _cargar_json_o_cloud(SENSORES_RADIOGRAFIA_FILE, "sensores_radiografia", {})
 
