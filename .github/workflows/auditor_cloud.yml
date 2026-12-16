@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Evita que dos auditorías reclamen y actualicen productos en paralelo.
+concurrency:
+  group: auditor-normalizador-cloud
+  cancel-in-progress: false
+
 jobs:
   # Pausa de seguridad: reactivar solo tras validar el esquema/RPC y desplegar el hardening.
   auditar-normalizar:
