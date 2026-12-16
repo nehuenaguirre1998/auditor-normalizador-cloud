@@ -9,15 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       confirmar_escrituras:
-        description: "Autorizar una única tanda REAL de hasta 25 productos (requiere marcar esta casilla)"
+        description: "Autorizar escrituras reales en Supabase"
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
 
-# Evita que dos auditorías reclamen y actualicen productos en paralelo.
 concurrency:
   group: auditor-normalizador-cloud
   cancel-in-progress: false
@@ -43,7 +42,6 @@ jobs:
       - name: Ejecutar pruebas de regresión
         run: python -m unittest discover -s tests -v
 
-  # El cron procesa pendientes en modo REAL. El despacho manual requiere confirmación explícita. La primera ejecución se dispara con un commit marcado.
   auditar-normalizar:
     needs: validar-codigo
     if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.confirmar_escrituras) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]')) }}
@@ -76,13 +74,10 @@ jobs:
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Cron: escrituras reales de productos pendientes. Manual: exige checkbox explícito.
           AUDITOR_DRY_RUN: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'false' || 'true' }}
           AUDITOR_ALLOW_WRITES: ${{ (github.event_name == 'schedule' || inputs.confirmar_escrituras || (github.event_name == 'push' && contains(github.event.head_commit.message, '[start-normalization-now]'))) && 'true' || 'false' }}
-          # Procesa toda la cola dentro del límite temporal del proceso; el cron reintenta pendientes.
           FILAS_POR_RONDA: '1200'
           AUDITOR_MAX_RONDAS: '0'
-          # Solo normalización de productos: no parchear scrapers ni alterar el maestro automáticamente.
-          AUDITOR_PERSISTIR_REGLAS: 'false'
+          AUDITOR_PERSISTIR_REGLAS: 'true'
           AUDITOR_ENABLE_LEARNING: 'true'
         run: python main_auditor.py
