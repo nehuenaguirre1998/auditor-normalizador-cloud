@@ -58,7 +58,9 @@ def construir_diccionarios_categorias(
     for r in reglas_maestro:
         nc1 = str(r.get("norm_cat1") or "").strip()
         nc2 = str(r.get("norm_cat2") or "").strip()
-        if nc1 not in RUBROS_MAESTROS or not nc2:
+        # No incorporar reglas históricas que normalicen a categorías genéricas.
+        # Una plantilla inválida contaminaría todos los productos que hagan match.
+        if nc1 not in RUBROS_MAESTROS or not nc2 or _es_categoria_basura_o_ambigua(nc1, nc2):
             continue
         rc1 = str(r.get("raw_cat1") or "").strip()
         rc2 = str(r.get("raw_cat2") or "").strip()
