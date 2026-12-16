@@ -4,7 +4,6 @@ import os
 import re
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from typing import Any, Dict, List, Optional, Tuple
 
 from google import genai
@@ -98,25 +97,16 @@ def consultar_gemini(
             reintentos = 2 if len(ordenadas) == 1 else 1
             for r in range(reintentos):
                 try:
-                    pool = ThreadPoolExecutor(max_workers=1)
-                    fut = pool.submit(_llamar_sync, key, modelo, prompt, schema_cls)
-                    try:
-                        texto = fut.result(timeout=TIMEOUT_GEMINI_SEG)
-                    finally:
-                        # No usar el context manager: shutdown(wait=True) esperaría al hilo
-                        # incluso después del timeout y anularía el límite de la llamada.
-                        if not fut.done():
-                            fut.cancel()
-                        pool.shutdown(wait=False, cancel_futures=True)
+                    # El cliente HTTP de Gemini ya tiene timeout de red configurado.
+                    # Evitamos envolverlo en un ThreadPoolExecutor: un future timeout no
+                    # cancela una petición en curso y puede dejar hilos consumiendo recursos.
+                    texto = _llamar_sync(key, modelo, prompt, schema_cls)
 
                     etiqueta = f"{modelo} (Key #{idx}/{len(keys)})"
                     with _LOCK:
                         _CACHE[h] = (time.monotonic() + ttl_seg, texto, etiqueta)
                     return texto, etiqueta
 
-                except FuturesTimeoutError:
-                    ultimo_err = TimeoutError(f"Timeout {TIMEOUT_GEMINI_SEG}s en {modelo}")
-                    break
                 except (errors.ClientError, errors.ServerError, Exception) as err:
                     ultimo_err = err
                     msg = str(err)
