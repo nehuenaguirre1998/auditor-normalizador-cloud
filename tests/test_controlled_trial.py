@@ -12,6 +12,7 @@ class ControlledTrialWorkflowTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
 
         self.assertIn("default: false", workflow)
+        self.assertIn("needs: validar-codigo", workflow)
         self.assertIn("inputs.confirmar_escrituras && 'false' || 'true'", workflow)
         self.assertIn("inputs.confirmar_escrituras && 'true' || 'false'", workflow)
         self.assertIn("inputs.confirmar_escrituras && '25' || '1200'", workflow)
