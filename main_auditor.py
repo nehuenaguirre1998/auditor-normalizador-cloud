@@ -47,13 +47,8 @@ def ejecutar_auditoria_cloud() -> None:
         pendientes = leer_productos_pendientes_auditoria(limite=FILAS_POR_RONDA)
 
         if not pendientes:
-            restante = int((limite_seg - 65) - (time.monotonic() - inicio))
-            if restante <= 50:
-                print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
-                break
-            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
-            time.sleep(45)
-            continue
+            print("[CIERRE] No hay pendientes. Forzando salida para liberar recursos de CI.", flush=True)
+            break
 
         ronda += 1
         print(f"\n[RONDA #{ronda}] Procesando {len(pendientes)} productos sin auditar...", flush=True)
