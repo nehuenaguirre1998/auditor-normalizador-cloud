@@ -5,7 +5,7 @@ from auditor.evolucion_memoria import registrar_aprendizaje_y_parchear_scrapers
 from auditor.extractor_unidad import extraer_presentacion_unidad
 from auditor.normalizador_categorias import normalizar_categorias_lote
 from auditor.saneador_marcas import auditar_y_normalizar_marcas
-from core.config import FILAS_POR_RONDA, MAX_MINUTOS_CORRIDA
+from core.config import AUDITOR_DRY_RUN, FILAS_POR_RONDA, MAX_MINUTOS_CORRIDA
 from core.gemini_client import estadisticas_gemini
 from core.supabase_dual import (
     actualizar_productos_auditados,
@@ -24,6 +24,8 @@ def ejecutar_auditoria_cloud() -> None:
     print("==================================================================", flush=True)
     print(f"AUDITOR Y NORMALIZADOR CLOUD INICIADO | Tope: {MAX_MINUTOS_CORRIDA}m", flush=True)
     print("==================================================================", flush=True)
+    if AUDITOR_DRY_RUN:
+        print("[DRY-RUN] Modo seguro: lectura y normalización habilitadas; todas las escrituras están bloqueadas.", flush=True)
 
     reglas_cat_maestro = cargar_plantillas_categorias_maestro()
     dicc_marcas, marcas_canonicas = cargar_diccionario_marcas_maestro()
@@ -112,8 +114,9 @@ def ejecutar_auditoria_cloud() -> None:
         guardados = actualizar_productos_auditados(payload_update) if payload_update else 0
         total_auditadas += guardados
 
-        parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
-        scrapers_parcheados.extend(parches)
+        if not AUDITOR_DRY_RUN:
+            parches = registrar_aprendizaje_y_parchear_scrapers(stats_m_tienda, stats_c_tienda)
+            scrapers_parcheados.extend(parches)
 
         if res_c["reglas_guardadas"] > 0:
             reglas_cat_maestro = cargar_plantillas_categorias_maestro()
@@ -127,7 +130,7 @@ def ejecutar_auditoria_cloud() -> None:
     duracion_min = round((time.monotonic() - inicio) / 60.0, 1)
     st_gem = estadisticas_gemini()
 
-    if total_auditadas > 0 or scrapers_parcheados:
+    if not AUDITOR_DRY_RUN and (total_auditadas > 0 or scrapers_parcheados):
         parches_txt = (
             f"\n🧬 <b>Scrapers parcheados en nube:</b> {esc_html(', '.join(dict.fromkeys(scrapers_parcheados)))}"
             if scrapers_parcheados
