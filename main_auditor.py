@@ -62,10 +62,10 @@ def ejecutar_auditoria_cloud() -> None:
         )
 
         if not pendientes:
-            if AUDITOR_DRY_RUN:
-                print("[DRY-RUN] No hay productos pendientes. Fin de la prueba.", flush=True)
-                break
-            restante = int((limite_seg - 65) - (time.monotonic() - inicio))
+            # Forzar re-escaneo profundo si hay scrapers activos pero 0 pendientes
+            print("[AUDITOR] Backlog vacío, forzando re-verificación de flags de auditoría.", flush=True)
+            time.sleep(10)
+            continue
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
