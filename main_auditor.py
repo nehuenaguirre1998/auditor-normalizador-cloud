@@ -63,14 +63,10 @@ def ejecutar_auditoria_cloud() -> None:
 
         if not pendientes:
             if AUDITOR_DRY_RUN:
-                print("[DRY-RUN] No hay productos pendientes. Fin de la prueba.", flush=True)
                 break
-            restante = int((limite_seg - 65) - (time.monotonic() - inicio))
-            if restante <= 50:
-                print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
-                break
-            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
-            time.sleep(45)
+            # Reducir tiempo de espera para re-consulta más agresiva ante estancamiento
+            time.sleep(15)
+            print("[ESPERA ACTIVA] 0 pendientes. Re-consultando base de datos...", flush=True)
             continue
 
         ronda += 1
