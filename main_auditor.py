@@ -56,9 +56,11 @@ def ejecutar_auditoria_cloud() -> None:
     ronda = 0
 
     while (time.monotonic() - inicio) < (limite_seg - 65):
+        # Forzar limpieza de cache de pendientes para evitar bloqueos por estados inconsistentes
         pendientes = leer_productos_pendientes_auditoria(
             limite=FILAS_POR_RONDA,
             excluir_eans=eans_omitidos_corrida,
+            force_refresh=True
         )
 
         if not pendientes:
