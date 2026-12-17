@@ -95,8 +95,9 @@ def consultar_gemini(
     disponibles = [k for k in ordenadas if _COOLDOWN.get(k, 0.0) <= ahora]
     if not disponibles:
         proximo = min(_COOLDOWN.get(k, ahora) for k in ordenadas)
-        espera = max(1.0, proximo - ahora)
-        raise GeminiCooldownError(espera)
+        espera = max(65.0, proximo - ahora)
+        time.sleep(espera)
+        return consultar_gemini(prompt, schema_cls, clave_cache, ttl_seg)
 
     for key in disponibles:
         idx = keys.index(key) + 1
