@@ -205,10 +205,8 @@ if __name__ == "__main__":
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
             if AUDITOR_MAX_RONDAS > 0:
                 raise
-            if intento == 0:
-                print(
-                    "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
-                    flush=True,
-                )
+            if intento < 3:
+                print(f"[REINTENTO] Esperando 300s antes de reintentar (intento {intento + 1}/3).", flush=True)
+                time.sleep(300)
                 continue
             raise
