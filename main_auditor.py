@@ -193,11 +193,8 @@ if __name__ == "__main__":
             if AUDITOR_MAX_RONDAS > 0:
                 raise
             if intento == 0:
-                espera = exc.retry_after + 1
-                print(
-                    f"[REINTENTO] Esperando {int(espera)}s para que venza el cooldown antes de repetir.",
-                    flush=True,
-                )
+                espera = max(exc.retry_after + 1, 60)
+                print(f"[REINTENTO] Esperando {int(espera)}s antes de reintentar.", flush=True)
                 time.sleep(espera)
                 continue
             raise
