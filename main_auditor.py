@@ -206,9 +206,6 @@ if __name__ == "__main__":
             if AUDITOR_MAX_RONDAS > 0:
                 raise
             if intento == 0:
-                print(
-                    "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
-                    flush=True,
-                )
+                time.sleep(60)
                 continue
             raise
