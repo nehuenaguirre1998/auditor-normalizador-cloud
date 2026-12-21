@@ -190,8 +190,10 @@ if __name__ == "__main__":
             break
         except GeminiCooldownError as exc:
             print(f"[COOLDOWN GEMINI] {exc}", flush=True)
-            if AUDITOR_MAX_RONDAS > 0:
-                raise
+            espera = exc.retry_after + 1
+            print(f"[REINTENTO] Esperando {int(espera)}s por cooldown.", flush=True)
+            time.sleep(espera)
+            continue
             if intento == 0:
                 espera = exc.retry_after + 1
                 print(
