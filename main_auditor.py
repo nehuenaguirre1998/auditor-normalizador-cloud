@@ -25,6 +25,7 @@ from core.supabase_dual import (
 
 
 def ejecutar_auditoria_cloud() -> None:
+    print("[AUDITOR CLOUD] Verificando disparador y conexión a Supabase...", flush=True)
     inicio = time.monotonic()
     limite_seg = MAX_MINUTOS_CORRIDA * 60
 
