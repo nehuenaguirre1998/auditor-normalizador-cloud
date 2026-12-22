@@ -69,8 +69,8 @@ def ejecutar_auditoria_cloud() -> None:
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
-            print(f"[ESPERA ACTIVA] 0 pendientes. Escuchando nuevos productos en 45s (quedan {restante}s)...", flush=True)
-            time.sleep(45)
+            print(f"[ESPERA ACTIVA] 0 pendientes. Esperando 300s para re-verificar cola...", flush=True)
+            time.sleep(300)
             continue
 
         ronda += 1
