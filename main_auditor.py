@@ -57,7 +57,7 @@ def ejecutar_auditoria_cloud() -> None:
 
     while (time.monotonic() - inicio) < (limite_seg - 65):
         pendientes = leer_productos_pendientes_auditoria(
-            limite=FILAS_POR_RONDA,
+            limite=FILAS_POR_RONDA * 2,
             excluir_eans=eans_omitidos_corrida,
         )
 
