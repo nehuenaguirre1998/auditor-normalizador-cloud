@@ -60,6 +60,8 @@ def ejecutar_auditoria_cloud() -> None:
             limite=FILAS_POR_RONDA,
             excluir_eans=eans_omitidos_corrida,
         )
+        if not pendientes:
+            break
 
         if not pendientes:
             if AUDITOR_DRY_RUN:
