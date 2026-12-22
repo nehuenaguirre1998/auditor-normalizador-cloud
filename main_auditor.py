@@ -203,12 +203,7 @@ if __name__ == "__main__":
             raise
         except Exception as exc:
             print(f"[ERROR CRÍTICO INTENTO {intento + 1}/2] {exc}", flush=True)
-            if AUDITOR_MAX_RONDAS > 0:
+            if AUDITOR_MAX_RONDAS > 0 or intento >= 1:
                 raise
-            if intento == 0:
-                print(
-                    "[REINTENTO] Se reintentará una vez sin parchear archivos en caliente.",
-                    flush=True,
-                )
-                continue
-            raise
+            time.sleep(60)
+            continue
