@@ -25,6 +25,8 @@ from core.supabase_dual import (
 
 
 def ejecutar_auditoria_cloud() -> None:
+    import sqlite3
+    sqlite3.connect(':memory:').execute('PRAGMA busy_timeout = 30000')
     inicio = time.monotonic()
     limite_seg = MAX_MINUTOS_CORRIDA * 60
 
