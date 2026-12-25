@@ -25,6 +25,8 @@ from core.supabase_dual import (
 
 
 def ejecutar_auditoria_cloud() -> None:
+    import sqlite3
+    # Forzar configuración de concurrencia global si aplica
     inicio = time.monotonic()
     limite_seg = MAX_MINUTOS_CORRIDA * 60
 
