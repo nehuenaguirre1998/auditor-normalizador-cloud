@@ -65,7 +65,9 @@ def ejecutar_auditoria_cloud() -> None:
             if AUDITOR_DRY_RUN:
                 print("[DRY-RUN] No hay productos pendientes. Fin de la prueba.", flush=True)
                 break
-            restante = int((limite_seg - 65) - (time.monotonic() - inicio))
+            # Si no hay pendientes, forzar re-verificación de estado en Supabase
+            time.sleep(300)
+            continue
             if restante <= 50:
                 print("[CIERRE] Ventana completada sin más pendientes.", flush=True)
                 break
